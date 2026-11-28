@@ -1,0 +1,26 @@
+#!/bin/sh
+# Rejects commit messages that do not follow the Nuta format (see CONVENTIONS.md).
+msg_file="$1"
+msg="$(grep -v '^#' "$msg_file")"
+header="$(printf '%s\n' "$msg" | sed -n '/./{p;q;}')"
+
+# Let git's own generated messages through (merges and reverts).
+case "$header" in
+    Merge\ *|Revert\ *) exit 0 ;;
+esac
+
+fail() {
+    echo "commit rejected: $1" >&2
+    echo "see .gitmessage for the required format" >&2
+    exit 1
+}
+
+printf '%s\n' "$header" | grep -Eq '^(feat|fix|refactor|test|docs|chore|build|revert)\((core|contract|bridge|ea|runner|ui|docs|repo)\): [a-z0-9].*[^.]$' \
+    || fail "header must look like: type(scope): summary"
+
+[ "$(printf '%s' "$header" | wc -c)" -le 72 ] || fail "header is longer than 72 characters"
+
+for key in "What:" "Why:" "Verified:" "Not verified:" "Rollback:"; do
+    printf '%s\n' "$msg" | grep -q "^$key" || fail "missing line starting with '$key'"
+done
+exit 0

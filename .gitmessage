@@ -1,0 +1,12 @@
+
+
+# <type>(<scope>): <summary>
+#   type : feat | fix | refactor | test | docs | chore | build | revert
+#   scope: core | contract | bridge | ea | runner | ui | docs | repo
+#   summary: imperative, lowercase, no trailing period, header <= 72 chars
+#
+# What: what changed, file or module level
+# Why: the reason, not a restatement of the diff
+# Verified: commands that were actually run and their result
+# Not verified: what was not checked (write "nothing" if truly nothing)
+# Rollback: safe to revert alone | depends on <hash> | revert together with <hash>

@@ -1,0 +1,43 @@
+<script lang="ts">
+  import Sidebar from "$lib/components/Sidebar.svelte";
+  import TopBar from "$lib/components/TopBar.svelte";
+  import LogTradeModal from "$lib/components/LogTradeModal.svelte";
+  import OverviewScreen from "$lib/screens/OverviewScreen.svelte";
+  import JournalScreen from "$lib/screens/JournalScreen.svelte";
+  import AnalyticsScreen from "$lib/screens/AnalyticsScreen.svelte";
+  import CalendarScreen from "$lib/screens/CalendarScreen.svelte";
+  import SettingsScreen from "$lib/screens/SettingsScreen.svelte";
+  import HelpScreen from "$lib/screens/HelpScreen.svelte";
+  import WorkspacesScreen from "$lib/screens/WorkspacesScreen.svelte";
+  import { ui } from "$lib/state/ui.svelte";
+</script>
+
+<div class="min-h-screen bg-[#F5F6F8]">
+  <Sidebar />
+
+  <div class="ml-[190px] flex min-h-screen flex-col">
+    <TopBar />
+
+    <main class="flex-1 p-6">
+      {#if ui.screen === "overview"}
+        <OverviewScreen />
+      {:else if ui.screen === "journal"}
+        <JournalScreen />
+      {:else if ui.screen === "analytics"}
+        <AnalyticsScreen />
+      {:else if ui.screen === "calendar"}
+        <CalendarScreen />
+      {:else if ui.screen === "settings"}
+        <SettingsScreen />
+      {:else if ui.screen === "help"}
+        <HelpScreen />
+      {:else if ui.screen === "workspaces"}
+        <WorkspacesScreen />
+      {/if}
+    </main>
+  </div>
+</div>
+
+{#if ui.logTradeOpen}
+  <LogTradeModal onClose={() => (ui.logTradeOpen = false)} />
+{/if}

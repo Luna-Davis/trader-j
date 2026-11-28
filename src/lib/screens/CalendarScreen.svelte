@@ -1,0 +1,111 @@
+<script lang="ts">
+  import { tradesForDate, pnlFor } from "$lib/data/trades";
+  import { formatSignedCurrency } from "$lib/utils/format";
+  import type { Trade } from "$lib/types";
+
+  const year = 2026;
+  const month = 11; // November
+
+  const monthName = new Date(year, month - 1, 1).toLocaleString("en-US", { month: "long" });
+
+  const daysInMonth = new Date(year, month, 0).getDate();
+  const firstWeekday = new Date(year, month - 1, 1).getDay();
+  const cells: (string | null)[] = [];
+  for (let i = 0; i < firstWeekday; i++) cells.push(null);
+  for (let d = 1; d <= daysInMonth; d++) cells.push(`${year}-${String(month).padStart(2, "0")}-${String(d).padStart(2, "0")}`);
+  while (cells.length % 7 !== 0) cells.push(null);
+
+  let selectedIso = $state("2026-11-23");
+
+  const selectedTrades = $derived(tradesForDate(selectedIso));
+  const selectedPnl = $derived(selectedTrades.reduce((sum, t) => sum + pnlFor(t), 0));
+  const selectedWins = $derived(selectedTrades.filter((t) => pnlFor(t) > 0).length);
+
+  function pnlColor(pnl: number): string {
+    return pnl > 0 ? "text-[#16A34A]" : "text-[#DC2626]";
+  }
+</script>
+
+<div class="flex flex-col gap-4">
+  <div>
+    <h1 class="text-[18px] font-semibold text-[#111827]">Calendar</h1>
+    <p class="mt-0.5 text-[12px] text-gray-500">See how each trading day contributed to your P&L.</p>
+  </div>
+
+  <div class="grid grid-cols-1 gap-4 lg:grid-cols-3">
+    <!-- Month grid -->
+    <div class="rounded-xl border border-[#E5E7EB] bg-white p-4 lg:col-span-2">
+      <div class="mb-4 flex items-center justify-between">
+        <h2 class="text-[14px] font-semibold text-[#111827]">{monthName} {year}</h2>
+        <div class="flex items-center gap-1">
+          <button type="button" class="rounded-md border border-[#E5E7EB] bg-white px-2 py-1 text-[12px] font-medium text-[#374151] hover:bg-gray-50">‹</button>
+          <button type="button" class="rounded-md border border-[#E5E7EB] bg-white px-2 py-1 text-[12px] font-medium text-[#374151] hover:bg-gray-50">›</button>
+        </div>
+      </div>
+      <div class="grid grid-cols-7 gap-y-0.5">
+        {#each ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as d (d)}
+          <div class="py-1 text-center text-[10px] font-semibold text-gray-400">{d}</div>
+        {/each}
+        {#each cells as cell, i (i)}
+          {#if cell}
+            {@const t = tradesForDate(cell)}
+            {@const dayPnl = t.reduce((s, x) => s + pnlFor(x), 0)}
+            <button
+              type="button"
+              onclick={() => (selectedIso = cell)}
+              class="flex h-12 flex-col items-center justify-center rounded-md border text-[11px] font-medium transition-colors hover:bg-gray-50
+                {cell === selectedIso
+                  ? 'border-[#16A34A] bg-white text-[#111827]'
+                  : t.length > 0
+                    ? dayPnl > 0
+                      ? 'bg-[#DCFCE7] text-[#15803D]'
+                      : 'bg-[#FEE2E2] text-[#B91C1C]'
+                    : 'border border-transparent bg-white text-[#374151]'}"
+            >
+              <span>{cell.split("-")[2]}</span>
+              {#if t.length > 0}
+                <span class="text-[9px] font-semibold {pnlColor(dayPnl)}">{formatSignedCurrency(dayPnl)}</span>
+              {/if}
+            </button>
+          {:else}
+            <div class="h-12"></div>
+          {/if}
+        {/each}
+      </div>
+    </div>
+
+    <!-- Day detail -->
+    <div class="rounded-xl border border-[#E5E7EB] bg-white p-5">
+      <h2 class="text-[14px] font-semibold text-[#111827]">{new Date(selectedIso + "T12:00:00").toLocaleString("en-US", { month: "long", day: "numeric", year: "numeric" })}</h2>
+      <p class="mt-1 text-[20px] font-bold text-[#16A34A]">{formatSignedCurrency(selectedPnl)}</p>
+      <div class="mt-4 space-y-2 border-t border-[#E5E7EB] pt-3 text-[12px]">
+        <div class="flex items-center justify-between">
+          <span class="text-gray-500">Trades</span>
+          <span class="font-semibold text-[#111827]">{selectedTrades.length}</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="text-gray-500">Wins</span>
+          <span class="font-semibold text-[#16A34A]">{selectedWins}</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="text-gray-500">Net P&amp;L</span>
+          <span class="font-semibold text-[#111827]">{formatSignedCurrency(selectedPnl)}</span>
+        </div>
+      </div>
+
+      <div class="mt-4">
+        <p class="mb-2 text-[11px] font-semibold uppercase tracking-wide text-gray-400">Trades on this day</p>
+        <div class="space-y-2">
+          {#each selectedTrades as t (t.id)}
+            <div class="flex items-center justify-between rounded-lg border border-[#E5E7EB] px-3 py-2 text-[12px]">
+              <span class="font-semibold text-[#111827]">{t.symbol}</span>
+              <span class={`inline-block rounded-full px-2 py-0.5 text-[10px] font-semibold ${t.side === "Long" ? "bg-[#DCFCE7] text-[#15803D]" : "bg-[#FEE2E2] text-[#B91C1C]"}`}>{t.side}</span>
+              <span class={`font-semibold ${pnlColor(pnlFor(t))}`}>{formatSignedCurrency(pnlFor(t))}</span>
+            </div>
+          {/each}
+        </div>
+        <button type="button" class="mt-3 inline-block text-left text-[12px] font-semibold text-[#16A34A] hover:underline">View in journal</button>
+      </div>
+    </div>
+  </div>
+</div>
