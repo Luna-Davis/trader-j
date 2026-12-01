@@ -12,10 +12,13 @@ export const ui = $state<{
   editingTrade: Trade | null;
   range: { start: string; end: string } | null;
   search: string;
+  /** Off-canvas navigation drawer, used below the `lg` breakpoint. */
+  sidebarOpen: boolean;
 }>({
   screen: "overview",
   logTradeOpen: false,
   editingTrade: null,
   range: null,
   search: "",
+  sidebarOpen: false,
 });

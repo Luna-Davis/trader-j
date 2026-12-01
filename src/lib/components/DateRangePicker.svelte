@@ -77,7 +77,7 @@
   }
 </script>
 
-<div class="w-[520px] rounded-2xl border border-[#E5E7EB] bg-white p-4 shadow-2xl">
+<div class="max-h-[calc(100vh-7rem)] w-[520px] max-w-[calc(100vw-1.5rem)] overflow-y-auto rounded-2xl border border-[#E5E7EB] bg-white p-4 shadow-2xl">
   <div class="flex items-center justify-between">
     <h3 class="text-[13px] font-semibold text-[#111827]">Select date range</h3>
     <button type="button" onclick={onClose} aria-label="Close date range picker" class="text-gray-400 hover:text-[#111827]">
@@ -85,9 +85,9 @@
     </button>
   </div>
 
-  <div class="mt-3 flex gap-5">
+  <div class="mt-3 flex flex-col gap-4 sm:flex-row sm:gap-5">
     <!-- Presets -->
-    <div class="w-24 shrink-0">
+    <div class="flex flex-col gap-1 sm:w-24 sm:shrink-0">
       <p class="mb-2 text-[10px] font-semibold uppercase tracking-wider text-gray-400">Presets</p>
       {#each presets as p (p.id)}
         <button
@@ -101,7 +101,7 @@
     </div>
 
     <!-- Calendars -->
-    <div class="grid flex-1 grid-cols-2 gap-4">
+    <div class="grid flex-1 grid-cols-1 gap-4 sm:grid-cols-2">
       <div class="rounded-xl border border-[#E5E7EB] p-3">
         <div class="flex items-center justify-between">
           <p class="text-[12px] font-semibold text-[#111827]">{new Date(left.year, left.month - 1, 1).toLocaleString("en-US", { month: "long" })} {left.year}</p>
@@ -123,7 +123,7 @@
     </div>
   </div>
 
-  <div class="mt-4 flex items-center justify-between border-t border-[#E5E7EB] pt-3">
+  <div class="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#E5E7EB] pt-3">
     <p class="text-[12px] font-medium text-[#111827]">{formatShort(draft.start)} – {formatShort(draft.end)}</p>
     <div class="flex items-center gap-2">
       <button type="button" onclick={onClose} class="rounded-md border border-[#E5E7EB] bg-white px-3 py-1.5 text-[12px] font-medium text-[#374151] hover:bg-gray-50">Cancel</button>

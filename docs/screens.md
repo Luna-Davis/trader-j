@@ -18,7 +18,9 @@ Implements the design spec in `Design/` (source image: `Design/UI-design.png`).
 ## Notes
 
 - The shell (sidebar + top bar) is shared; only the active nav item, breadcrumb
-  and content change.
+  and content change. Below the `lg` breakpoint the sidebar becomes an off-canvas
+  drawer with a backdrop and the top bar collapses its search/date controls into
+  a mobile row. Content grids stack to a single column on small screens.
 - **Workspaces scope data.** The selected workspace (sidebar switcher or
   Workspaces screen) filters trades in Overview, Trade journal, Analytics and
   Calendar, and scopes the accounts shown/added on the Workspaces screen.

@@ -24,10 +24,19 @@
 <div class="min-h-screen bg-[#F5F6F8]">
   <Sidebar />
 
-  <div class="ml-[190px] flex min-h-screen flex-col">
+  {#if ui.sidebarOpen}
+    <button
+      type="button"
+      aria-label="Close navigation"
+      class="fixed inset-0 z-40 bg-black/40 lg:hidden"
+      onclick={() => (ui.sidebarOpen = false)}
+    ></button>
+  {/if}
+
+  <div class="flex min-h-screen flex-col lg:ml-[190px]">
     <TopBar />
 
-    <main class="flex-1 p-6">
+    <main class="flex-1 p-4 sm:p-6">
       {#if ui.screen === "overview"}
         <OverviewScreen />
       {:else if ui.screen === "journal"}

@@ -170,7 +170,7 @@
   </div>
 
   <!-- Toolbar -->
-  <div class="flex items-center justify-between">
+  <div class="flex flex-wrap items-center justify-between gap-2">
     <div class="flex items-center gap-1 rounded-full bg-gray-100 p-0.5">
       {#each ["All", "Open", "Closed"] as s (s)}
         <button
@@ -197,7 +197,7 @@
           Filter
         </button>
         {#if filterOpen}
-          <div class="absolute left-0 top-full z-40 mt-2 w-56 rounded-xl border border-[#E5E7EB] bg-white p-3 shadow-2xl">
+          <div class="absolute right-0 top-full z-40 mt-2 w-56 max-w-[calc(100vw-1.5rem)] rounded-xl border border-[#E5E7EB] bg-white p-3 shadow-2xl">
             <label class="block">
               <span class="mb-1 block text-[10px] font-semibold uppercase tracking-wide text-gray-400">Side</span>
               <select class="h-8 w-full rounded-md border border-[#E5E7EB] bg-white px-2 text-[12px]" bind:value={sideFilter}>
@@ -241,7 +241,7 @@
           Columns
         </button>
         {#if columnsOpen}
-          <div class="absolute right-0 top-full z-40 mt-2 w-44 rounded-xl border border-[#E5E7EB] bg-white p-2 shadow-2xl">
+          <div class="absolute right-0 top-full z-40 mt-2 w-44 max-w-[calc(100vw-1.5rem)] rounded-xl border border-[#E5E7EB] bg-white p-2 shadow-2xl">
             <p class="px-2 py-1.5 text-[10px] font-semibold uppercase tracking-wide text-gray-400">Visible columns</p>
             {#each [
               ["date", "Date/Time"],
@@ -333,12 +333,12 @@
         </tbody>
       </table>
     </div>
-    <div class="flex items-center justify-between border-t border-[#E5E7EB] px-5 py-3">
+    <div class="flex flex-wrap items-center justify-between gap-2 border-t border-[#E5E7EB] px-4 py-3">
       <p class="text-[11px] text-gray-500">
         {filtered.length} trades
         {#if filtered.length > 0}· showing {(currentPage - 1) * PAGE_SIZE + 1}–{Math.min(currentPage * PAGE_SIZE, filtered.length)}{/if}
       </p>
-      <div class="flex items-center gap-1">
+      <div class="flex items-center gap-1 overflow-x-auto">
         <button
           type="button"
           aria-label="Previous page"

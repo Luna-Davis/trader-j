@@ -53,12 +53,12 @@
 
   <div class="grid grid-cols-1 gap-4 lg:grid-cols-4">
     <!-- Secondary nav -->
-    <div class="rounded-xl border border-[#E5E7EB] bg-white p-2 lg:col-span-1">
+    <div class="flex gap-1 overflow-x-auto rounded-xl border border-[#E5E7EB] bg-white p-2 lg:col-span-1 lg:flex lg:flex-col">
       {#each navItems as item (item)}
         <button
           type="button"
           onclick={() => (activeNav = item)}
-          class="block w-full rounded-lg px-3 py-2 text-left text-[13px] font-medium transition-colors {activeNav === item ? 'bg-gray-100 text-[#111827]' : 'text-gray-500 hover:bg-gray-50'}"
+          class="block w-auto shrink-0 whitespace-nowrap rounded-lg px-3 py-2 text-left text-[13px] font-medium transition-colors lg:block lg:w-full {activeNav === item ? 'bg-gray-100 text-[#111827]' : 'text-gray-500 hover:bg-gray-50'}"
         >
           {item}
         </button>

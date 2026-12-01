@@ -175,7 +175,7 @@
 </script>
 
 <!-- Log / edit a trade modal -->
-<div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-6">
+<div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 sm:p-6">
   <div class="max-h-[90vh] w-[720px] max-w-full overflow-y-auto rounded-2xl bg-white shadow-2xl">
     <!-- Header -->
     <div class="flex items-start justify-between border-b border-[#E5E7EB] px-6 pt-5 pb-4">
@@ -189,8 +189,8 @@
     </div>
 
     <!-- Body -->
-    <div class="px-6 py-5">
-      <div class="grid grid-cols-2 gap-x-4 gap-y-4">
+    <div class="px-4 py-5 sm:px-6">
+      <div class="grid grid-cols-1 gap-x-4 gap-y-4 sm:grid-cols-2">
         <label class="block">
           <span class="mb-1 block text-[11px] font-medium text-gray-600">Symbol</span>
           <input type="text" class="h-9 w-full rounded-md border border-[#E5E7EB] px-2.5 text-[12px] outline-none focus:border-[var(--tj-accent)] focus:ring-2 focus:ring-[var(--tj-accent)]/20" bind:value={symbol} />
@@ -273,7 +273,7 @@
             oninput={(e) => (fxRateOverride = Number(e.currentTarget.value) || 0)}
           />
         </label>
-        <p class="col-span-2 -mt-2 text-[10px] text-gray-400">{currencyNote}</p>
+        <p class="col-span-1 -mt-2 text-[10px] text-gray-400 sm:col-span-2">{currencyNote}</p>
 
         <label class="block">
           <span class="mb-1 block text-[11px] font-medium text-gray-600">Stop loss</span>
@@ -308,7 +308,7 @@
           <span class="mb-1 block text-[11px] font-medium text-gray-600">Notes</span>
           <textarea rows="2" class="w-full rounded-md border border-[#E5E7EB] px-2.5 py-2 text-[12px] outline-none focus:border-[var(--tj-accent)] focus:ring-2 focus:ring-[var(--tj-accent)]/20" placeholder="What was the thesis?" bind:value={notes}></textarea>
         </label>
-        <div class="mt-3 flex items-center justify-between">
+        <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
           <span class="text-[11px] font-medium text-gray-600">Tags</span>
           <div class="flex gap-1.5">
             {#each ["Breakout", "Trend", "Reversal"] as t (t)}
@@ -323,7 +323,7 @@
     </div>
 
     <!-- Summary strip -->
-    <div class="mx-6 mb-2 flex items-center justify-between rounded-lg bg-[#DCFCE7] px-4 py-3">
+    <div class="mx-4 mb-2 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[#DCFCE7] px-4 py-3 sm:mx-6">
       <div>
         <p class="text-[10px] font-medium uppercase tracking-wide text-[#15803D]">Result</p>
         <p class="text-[11px] text-[#14532D]">Risk {formatCurrency(risk)} · R {rMultiple.toFixed(2)}</p>
@@ -334,7 +334,7 @@
     </div>
 
     <!-- Footer -->
-    <div class="flex items-center justify-between border-t border-[#E5E7EB] px-6 py-4">
+    <div class="flex flex-wrap items-center justify-between gap-3 border-t border-[#E5E7EB] px-4 py-4 sm:px-6">
       <label class="flex items-center gap-2 text-[11px] text-gray-500">
         <input type="checkbox" class="h-3.5 w-3.5 accent-[var(--tj-accent)]" /> Add to journal automatically
       </label>

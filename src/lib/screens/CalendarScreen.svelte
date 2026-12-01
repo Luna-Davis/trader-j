@@ -93,7 +93,7 @@
             >
               <span>{cell.split("-")[2]}</span>
               {#if t.length > 0}
-                <span class="text-[9px] font-semibold {pnlColor(dayPnl)}">{formatSignedCurrency(dayPnl)}</span>
+                <span class="max-w-full truncate text-[8px] font-semibold sm:text-[9px] {pnlColor(dayPnl)}">{formatSignedCurrency(dayPnl)}</span>
               {/if}
             </button>
           {:else}
@@ -126,8 +126,8 @@
         <p class="mb-2 text-[11px] font-semibold uppercase tracking-wide text-gray-400">Trades on this day</p>
         <div class="space-y-2">
           {#each selectedTrades as t (t.id)}
-            <div class="flex items-center justify-between rounded-lg border border-[#E5E7EB] px-3 py-2 text-[12px]">
-              <span class="font-semibold text-[#111827]">{t.symbol}</span>
+            <div class="flex items-center justify-between gap-2 rounded-lg border border-[#E5E7EB] px-3 py-2 text-[12px]">
+              <span class="min-w-0 truncate font-semibold text-[#111827]">{t.symbol}</span>
               <span class={`inline-block rounded-full px-2 py-0.5 text-[10px] font-semibold ${t.side === "Long" ? "bg-[#DCFCE7] text-[#15803D]" : "bg-[#FEE2E2] text-[#B91C1C]"}`}>{t.side}</span>
               <span class={`font-semibold ${pnlColor(pnlFor(t))}`}>{formatSignedCurrency(pnlFor(t))}</span>
             </div>

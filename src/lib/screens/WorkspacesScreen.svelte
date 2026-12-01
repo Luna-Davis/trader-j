@@ -71,7 +71,7 @@
 
   <!-- Accounts -->
   <div>
-    <div class="flex items-center justify-between">
+    <div class="flex flex-wrap items-center justify-between gap-2">
       <h2 class="text-[13px] font-semibold text-[#111827]">Accounts in {selectedWorkspace()?.name ?? "workspace"}</h2>
       <button type="button" onclick={() => (addAccountOpen = !addAccountOpen)} class="inline-flex items-center gap-1.5 rounded-md border border-[#E5E7EB] bg-white px-2.5 py-1.5 text-[12px] font-medium text-[#374151] hover:bg-gray-50">
         <svg class="h-3.5 w-3.5 text-gray-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14" /></svg>
@@ -93,7 +93,7 @@
       </div>
     {/if}
 
-    <div class="mt-3 overflow-hidden rounded-xl border border-[#E5E7EB] bg-white">
+    <div class="mt-3 overflow-x-auto rounded-xl border border-[#E5E7EB] bg-white">
       <table class="w-full text-left text-[12px]">
         <thead>
           <tr class="bg-gray-50">

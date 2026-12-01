@@ -4,12 +4,14 @@ Reusable UI pieces live in `src/lib/components/`.
 
 ## Shell
 
-- `Sidebar.svelte` — fixed 190px dark sidebar; logo, workspace switcher,
-  nav (Overview / Trade journal / Analytics / Calendar), promo card, Settings and
-  Help center.
-- `TopBar.svelte` — breadcrumb (`Workspace / <page>`), functional trade search,
-  date-range filter button (current-date defaults), Log trade button (opens
-  create mode), profile button (shows username on click).
+- `Sidebar.svelte` — fixed 190px dark sidebar (off-canvas drawer below the `lg`
+  breakpoint, toggled from the top bar with a hamburger and a backdrop);
+  logo, workspace switcher, nav (Overview / Trade journal / Analytics /
+  Calendar), promo card, Settings and Help center.
+- `TopBar.svelte` — hamburger (opens the sidebar drawer below `lg`), page
+  breadcrumb (`Workspace / <page>`), functional trade search (desktop inline /
+  mobile second row), date-range filter button (current-date defaults), Log
+  trade button (opens create mode), profile button (shows username on click).
 - `WorkspaceSwitcher.svelte` — workspace dropdown (popover); selecting a
   workspace changes the data scope, manage/create open the Workspaces screen.
 - `ProfileSetupModal.svelte` — first-load profile prompt (username + trader type).
