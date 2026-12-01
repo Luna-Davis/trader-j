@@ -29,6 +29,10 @@ function normalize(t: Trade): Trade {
   const contractSize = positive(t.contractSize) ?? inferContractSize(t.symbol);
   const fxRate = positive(t.fxRate);
 
+  // The key R-multiple rule: preserve the stop recorded at entry. Older rows
+  // only have `stopLoss`, so use it as the initial value.
+  const initialStopLoss = positive(t.initialStopLoss) ?? positive(t.stopLoss);
+
   // A close time earlier than the open time means the trade ran overnight.
   // Roll the close date forward, even if a same-day exit date was supplied.
   let exitDate = t.exitDate || t.date;
@@ -42,6 +46,7 @@ function normalize(t: Trade): Trade {
     exitDate,
     contractSize,
     fxRate,
+    initialStopLoss,
   };
 }
 

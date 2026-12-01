@@ -1,6 +1,6 @@
 <script lang="ts">
   import Card from "$lib/components/ui/Card.svelte";
-  import { pnlFor, tradesForRange } from "$lib/data/trades";
+  import { holdTimeLabel, pnlFor, tradesForRange } from "$lib/data/trades";
   import { deleteTrade, tradesForWorkspace } from "$lib/state/trades.svelte";
   import { workspaceState } from "$lib/state/workspaces.svelte";
   import { formatDateTime, formatTradePnl, formatCurrency } from "$lib/utils/format";
@@ -96,20 +96,6 @@
 
   function pnlColor(pnl: number): string {
     return pnl > 0 ? "text-[var(--tj-accent)]" : "text-[#DC2626]";
-  }
-
-  function duration(t: Trade): string {
-    const [ey, em, ed] = t.date.split("-").map(Number);
-    const [xy, xm, xd] = (t.exitDate ?? t.date).split("-").map(Number);
-    const [eh, emin] = t.entryTime.split(":").map(Number);
-    const [xh, xmin] = t.exitTime.split(":").map(Number);
-    const start = Date.UTC(ey, em - 1, ed, eh, emin);
-    const end = Date.UTC(xy, xm - 1, xd, xh, xmin);
-    const mins = Math.round((end - start) / 60_000);
-    if (mins < 0) return "—";
-    if (mins < 60) return `${mins}m`;
-    const h = Math.floor(mins / 60);
-    return mins % 60 === 0 ? `${h}h` : `${h}h ${mins % 60}m`;
   }
 
   function editTrade(t: Trade): void {
@@ -323,7 +309,7 @@
               {#if visible.entry}<td class="border-b border-[#F3F4F6] px-3 py-2.5 text-gray-500">{t.entryPrice}</td>{/if}
               {#if visible.exit}<td class="border-b border-[#F3F4F6] px-3 py-2.5 text-gray-500">{t.exitPrice}</td>{/if}
               {#if visible.setup}<td class="border-b border-[#F3F4F6] px-3 py-2.5 text-gray-500">{t.setup}</td>{/if}
-              {#if visible.duration}<td class="border-b border-[#F3F4F6] px-3 py-2.5 text-gray-500">{duration(t)}</td>{/if}
+              {#if visible.duration}<td class="border-b border-[#F3F4F6] px-3 py-2.5 text-gray-500">{holdTimeLabel(t)}</td>{/if}
               {#if visible.fees}<td class="border-b border-[#F3F4F6] px-3 py-2.5 text-gray-500">{formatCurrency(t.fees)}</td>{/if}
               {#if visible.pnl}<td class="border-b border-[#F3F4F6] px-3 py-2.5 font-semibold {pnlColor(pnlFor(t))}">{formatTradePnl(pnlFor(t))}</td>{/if}
               <td class="border-b border-[#F3F4F6] px-3 py-2.5">

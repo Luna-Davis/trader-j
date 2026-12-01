@@ -4,7 +4,7 @@
   import { accountsForWorkspace, workspaceState } from "$lib/state/workspaces.svelte";
   import { todayIso } from "$lib/utils/date";
   import { formatCurrency } from "$lib/utils/format";
-  import { inferContractSize, inferFxRate, instrumentPair } from "$lib/utils/instruments";
+  import { inferContractSize, instrumentPair, quoteToAccountRate } from "$lib/utils/instruments";
   import type { Side, Trade } from "$lib/types";
 
   interface Props {
@@ -37,7 +37,20 @@
 
   const pair = $derived(instrumentPair(symbol));
   const inferredContractSize = $derived(inferContractSize(symbol));
-  const inferredFxRate = $derived(inferFxRate(symbol, exitPrice, settingsState.baseCurrency));
+
+  /** Quote -> account rate at a price, using the edited trade's conversion. */
+  function conversionRate(price: number): number {
+    return quoteToAccountRate({
+      symbol,
+      accountCurrency: settingsState.baseCurrency,
+      price,
+      fxRate: editing?.fxRate,
+      conversionPair: editing?.conversionPair,
+      conversionPrice: editing?.conversionPrice,
+    });
+  }
+
+  const inferredFxRate = $derived(conversionRate(exitPrice));
   const contractSize = $derived(contractSizeOverride > 0 ? contractSizeOverride : inferredContractSize);
   const fxRate = $derived(fxRateOverride > 0 ? fxRateOverride : inferredFxRate);
   const dir = $derived(side === "Long" ? 1 : -1);
@@ -66,11 +79,15 @@
       trade.contractSize && Math.abs(trade.contractSize - inferContractSize(trade.symbol)) > 1e-9
         ? trade.contractSize
         : 0;
+    const derivedRate = quoteToAccountRate({
+      symbol: trade.symbol,
+      accountCurrency: settingsState.baseCurrency,
+      price: trade.exitPrice,
+      conversionPair: trade.conversionPair,
+      conversionPrice: trade.conversionPrice,
+    });
     fxRateOverride =
-      trade.fxRate &&
-      Math.abs(trade.fxRate - inferFxRate(trade.symbol, trade.exitPrice, settingsState.baseCurrency)) > 1e-9
-        ? trade.fxRate
-        : 0;
+      trade.fxRate && Math.abs(trade.fxRate - derivedRate) > 1e-9 ? trade.fxRate : 0;
     setup = trade.setup;
     account = trade.account;
     notes = trade.notes ?? "";
@@ -84,15 +101,27 @@
 
   const setups = ["Breakout", "Trend pull", "Pullback", "Fade", "Reversal", "Gap and go"];
 
-  let grossPnl = $derived((exitPrice - entryPrice) * size * contractSize * fxRate * dir - fees);
-  let risk = $derived(
-    stopLoss > 0 ? Math.abs(entryPrice - stopLoss) * size * contractSize * fxRate : 0,
+  // Net = gross + swap + commission. The UI only exposes `fees`, so it acts
+  // as the commission unless an imported trade carries a signed commission.
+  const swap = $derived(editing?.swap ?? 0);
+  const commission = $derived(editing?.commission ?? -fees);
+  let netPnl = $derived(
+    (exitPrice - entryPrice) * size * contractSize * fxRate * dir + swap + commission,
   );
-  let rMultiple = $derived(risk > 0 ? ((exitPrice - entryPrice) * size * contractSize * fxRate * dir) / risk : 0);
+  // Risk always uses the stop recorded at entry, not a later moved stop, and
+  // is converted at the entry price.
+  const riskStop = $derived(editing?.initialStopLoss ?? stopLoss);
+  const riskFxRate = $derived(
+    fxRateOverride > 0 ? fxRateOverride : conversionRate(entryPrice),
+  );
+  let risk = $derived(
+    riskStop > 0 ? Math.abs(entryPrice - riskStop) * size * contractSize * riskFxRate : 0,
+  );
+  let rMultiple = $derived(risk > 0 ? netPnl / risk : 0);
   let currencyNote = $derived.by(() => {
     const base = settingsState.baseCurrency;
     if (!pair || pair.quote === base) return `Price P&L is already in ${base}.`;
-    if (pair.base === base) {
+    if (pair.base === base || fxRate !== 1) {
       return `Price P&L is in ${pair.quote}; converted to ${base} at ${fxRate.toPrecision(6)}.`;
     }
     return `Cross pair (${pair.pair}): set the FX rate to convert ${pair.quote} to ${base}.`;
@@ -124,6 +153,14 @@
       // Persist only explicit overrides; P&L derives the rest from the symbol.
       contractSize: contractSizeOverride > 0 ? contractSizeOverride : undefined,
       fxRate: fxRateOverride > 0 ? fxRateOverride : undefined,
+      // Carry internal fields through an edit; they have no form controls yet.
+      swap: editing?.swap,
+      commission: editing?.commission,
+      initialStopLoss: editing?.initialStopLoss ?? (stopLoss > 0 ? stopLoss : undefined),
+      ticket: editing?.ticket,
+      session: editing?.session,
+      conversionPair: editing?.conversionPair,
+      conversionPrice: editing?.conversionPrice,
       stopLoss: stopLoss > 0 ? stopLoss : undefined,
       takeProfit: takeProfit > 0 ? takeProfit : undefined,
       account: account || "Unassigned",
@@ -289,7 +326,7 @@
         <p class="text-[11px] text-[#14532D]">Risk {formatCurrency(risk)} · R {rMultiple.toFixed(2)}</p>
       </div>
       <p class="text-[20px] font-bold text-[var(--tj-accent)]">
-        {grossPnl >= 0 ? "+" : "−"}{formatCurrency(Math.abs(grossPnl))}
+        {netPnl >= 0 ? "+" : "−"}{formatCurrency(Math.abs(netPnl))}
       </p>
     </div>
 

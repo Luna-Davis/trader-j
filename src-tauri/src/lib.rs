@@ -27,14 +27,21 @@ const SCHEMA: &str = "CREATE TABLE IF NOT EXISTS trades (
     fees REAL NOT NULL,
     contract_size REAL,
     fx_rate REAL,
+    conversion_pair TEXT,
+    conversion_price REAL,
+    swap REAL,
+    commission REAL,
+    initial_stop_loss REAL,
+    ticket TEXT,
+    session TEXT,
     stop_loss REAL,
     take_profit REAL,
     account TEXT NOT NULL,
     notes TEXT
 )";
 
-const UPSERT_TRADE: &str = "INSERT INTO trades (id, workspace_id, symbol, side, setup, status, date, exit_date, entry_time, exit_time, entry_price, exit_price, size, fees, contract_size, fx_rate, stop_loss, take_profit, account, notes) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20)
-     ON CONFLICT(id) DO UPDATE SET workspace_id=excluded.workspace_id, symbol=excluded.symbol, side=excluded.side, setup=excluded.setup, status=excluded.status, date=excluded.date, exit_date=excluded.exit_date, entry_time=excluded.entry_time, exit_time=excluded.exit_time, entry_price=excluded.entry_price, exit_price=excluded.exit_price, size=excluded.size, fees=excluded.fees, contract_size=excluded.contract_size, fx_rate=excluded.fx_rate, stop_loss=excluded.stop_loss, take_profit=excluded.take_profit, account=excluded.account, notes=excluded.notes";
+const UPSERT_TRADE: &str = "INSERT INTO trades (id, workspace_id, symbol, side, setup, status, date, exit_date, entry_time, exit_time, entry_price, exit_price, size, fees, contract_size, fx_rate, conversion_pair, conversion_price, swap, commission, initial_stop_loss, ticket, session, stop_loss, take_profit, account, notes) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20,?21,?22,?23,?24,?25,?26,?27)
+     ON CONFLICT(id) DO UPDATE SET workspace_id=excluded.workspace_id, symbol=excluded.symbol, side=excluded.side, setup=excluded.setup, status=excluded.status, date=excluded.date, exit_date=excluded.exit_date, entry_time=excluded.entry_time, exit_time=excluded.exit_time, entry_price=excluded.entry_price, exit_price=excluded.exit_price, size=excluded.size, fees=excluded.fees, contract_size=excluded.contract_size, fx_rate=excluded.fx_rate, conversion_pair=excluded.conversion_pair, conversion_price=excluded.conversion_price, swap=excluded.swap, commission=excluded.commission, initial_stop_loss=excluded.initial_stop_loss, ticket=excluded.ticket, session=excluded.session, stop_loss=excluded.stop_loss, take_profit=excluded.take_profit, account=excluded.account, notes=excluded.notes";
 
 #[derive(Debug, Serialize, serde::Deserialize, Clone)]
 #[serde(rename_all = "camelCase")]
@@ -58,6 +65,20 @@ pub struct TradeInput {
     pub contract_size: Option<f64>,
     #[serde(default)]
     pub fx_rate: Option<f64>,
+    #[serde(default)]
+    pub conversion_pair: Option<String>,
+    #[serde(default)]
+    pub conversion_price: Option<f64>,
+    #[serde(default)]
+    pub swap: Option<f64>,
+    #[serde(default)]
+    pub commission: Option<f64>,
+    #[serde(default)]
+    pub initial_stop_loss: Option<f64>,
+    #[serde(default)]
+    pub ticket: Option<String>,
+    #[serde(default)]
+    pub session: Option<String>,
     #[serde(default)]
     pub stop_loss: Option<f64>,
     #[serde(default)]
@@ -86,6 +107,13 @@ pub struct TradeRecord {
     pub fees: f64,
     pub contract_size: Option<f64>,
     pub fx_rate: Option<f64>,
+    pub conversion_pair: Option<String>,
+    pub conversion_price: Option<f64>,
+    pub swap: Option<f64>,
+    pub commission: Option<f64>,
+    pub initial_stop_loss: Option<f64>,
+    pub ticket: Option<String>,
+    pub session: Option<String>,
     pub stop_loss: Option<f64>,
     pub take_profit: Option<f64>,
     pub account: String,
@@ -111,11 +139,18 @@ fn ensure_schema(conn: &Connection) -> Result<(), String> {
 
     // Columns added after the first release. Each migration is additive and
     // safe to run against an existing database.
-    let migrations: [(&str, &str); 4] = [
+    let migrations: [(&str, &str); 11] = [
         ("workspace_id", "ALTER TABLE trades ADD COLUMN workspace_id TEXT NOT NULL DEFAULT 'ws-personal'"),
         ("exit_date", "ALTER TABLE trades ADD COLUMN exit_date TEXT"),
         ("contract_size", "ALTER TABLE trades ADD COLUMN contract_size REAL"),
         ("fx_rate", "ALTER TABLE trades ADD COLUMN fx_rate REAL"),
+        ("conversion_pair", "ALTER TABLE trades ADD COLUMN conversion_pair TEXT"),
+        ("conversion_price", "ALTER TABLE trades ADD COLUMN conversion_price REAL"),
+        ("swap", "ALTER TABLE trades ADD COLUMN swap REAL"),
+        ("commission", "ALTER TABLE trades ADD COLUMN commission REAL"),
+        ("initial_stop_loss", "ALTER TABLE trades ADD COLUMN initial_stop_loss REAL"),
+        ("ticket", "ALTER TABLE trades ADD COLUMN ticket TEXT"),
+        ("session", "ALTER TABLE trades ADD COLUMN session TEXT"),
     ];
 
     for (column, sql) in migrations {
@@ -147,6 +182,13 @@ fn upsert_trade(conn: &Connection, trade: &TradeInput) -> Result<(), String> {
             trade.fees,
             trade.contract_size,
             trade.fx_rate,
+            trade.conversion_pair.as_deref(),
+            trade.conversion_price,
+            trade.swap,
+            trade.commission,
+            trade.initial_stop_loss,
+            trade.ticket.as_deref(),
+            trade.session.as_deref(),
             trade.stop_loss,
             trade.take_profit,
             &trade.account,
@@ -198,7 +240,7 @@ fn list_trades(state: tauri::State<'_, AppState>) -> Result<Vec<TradeRecord>, St
     ensure_schema(&conn)?;
     let mut stmt = conn
         .prepare(
-            "SELECT id, workspace_id, symbol, side, setup, status, date, exit_date, entry_time, exit_time, entry_price, exit_price, size, fees, contract_size, fx_rate, stop_loss, take_profit, account, notes FROM trades ORDER BY date DESC, entry_time DESC",
+            "SELECT id, workspace_id, symbol, side, setup, status, date, exit_date, entry_time, exit_time, entry_price, exit_price, size, fees, contract_size, fx_rate, conversion_pair, conversion_price, swap, commission, initial_stop_loss, ticket, session, stop_loss, take_profit, account, notes FROM trades ORDER BY date DESC, entry_time DESC",
         )
         .map_err(|e| e.to_string())?;
     let rows = stmt
@@ -220,10 +262,17 @@ fn list_trades(state: tauri::State<'_, AppState>) -> Result<Vec<TradeRecord>, St
                 fees: row.get(13)?,
                 contract_size: row.get(14)?,
                 fx_rate: row.get(15)?,
-                stop_loss: row.get(16)?,
-                take_profit: row.get(17)?,
-                account: row.get(18)?,
-                notes: row.get(19)?,
+                conversion_pair: row.get(16)?,
+                conversion_price: row.get(17)?,
+                swap: row.get(18)?,
+                commission: row.get(19)?,
+                initial_stop_loss: row.get(20)?,
+                ticket: row.get(21)?,
+                session: row.get(22)?,
+                stop_loss: row.get(23)?,
+                take_profit: row.get(24)?,
+                account: row.get(25)?,
+                notes: row.get(26)?,
             })
         })
         .map_err(|e| e.to_string())?;

@@ -22,6 +22,14 @@ const METAL_CONTRACT_SIZES: Record<string, number> = {
   XPD: 100,
 };
 
+/** Typical pip size for a metal. */
+const METAL_PIP_SIZES: Record<string, number> = {
+  XAU: 0.01,
+  XAG: 0.001,
+  XPT: 0.01,
+  XPD: 0.01,
+};
+
 const STANDARD_FX_LOT = 100_000;
 
 export interface InstrumentPair {
@@ -57,19 +65,70 @@ export function inferContractSize(symbol: string): number {
   return METAL_CONTRACT_SIZES[instrument.base] ?? STANDARD_FX_LOT;
 }
 
-/**
- * Rate that converts quote-currency P&L into the journal's base currency.
- * Handles the common account cases; cross pairs fall back to 1 and can be
- * overridden in the trade form.
- */
-export function inferFxRate(symbol: string, price: number, baseCurrency: string): number {
-  const instrument = instrumentPair(symbol);
-  if (!instrument) return 1;
+export interface ConversionInput {
+  symbol: string;
+  /** Account (base) currency, e.g. "USD". */
+  accountCurrency: string;
+  /** Price used for the conversion (close for P&L, entry for risk). */
+  price: number;
+  /** Explicit quote -> account rate, if already known. */
+  fxRate?: number;
+  /** Optional pair used for a cross-currency conversion, e.g. "AUDUSD". */
+  conversionPair?: string;
+  /** Price of `conversionPair` at the same moment. */
+  conversionPrice?: number;
+}
 
-  const account = baseCurrency.toUpperCase();
+/**
+ * Rate that converts quote-currency P&L into the account currency.
+ *
+ * 1. Quote == account: no conversion.
+ * 2. Account == base: divide by the close price (e.g. USDJPY 159.765 ->
+ *    1 / 159.765 USD per JPY).
+ * 3. Otherwise use an explicit rate, or a relevant conversion pair:
+ *    - `AUDUSD` converts AUD profit into USD (multiply).
+ *    - `USDAUD` converts AUD profit into USD (divide).
+ * 4. Unknown cross rates fall back to 1; the trade form lets the user
+ *    override the rate.
+ */
+export function quoteToAccountRate(input: ConversionInput): number {
+  const instrument = instrumentPair(input.symbol);
+  const account = input.accountCurrency.toUpperCase();
+  if (!instrument) return input.fxRate && input.fxRate > 0 ? input.fxRate : 1;
+
+  // Quote currency is already the account currency.
   if (instrument.quote === account) return 1;
-  // When the account currency is the pair's base, the symbol itself is the
-  // conversion rate (e.g. USDJPY closes at 159.765 -> JPY / 159.765 = USD).
-  if (instrument.base === account && price > 0) return 1 / price;
+
+  // Account currency is the pair's base: the symbol itself is the rate.
+  if (instrument.base === account && input.price > 0) return 1 / input.price;
+
+  // Explicit quote -> account rate.
+  if (input.fxRate && input.fxRate > 0) return input.fxRate;
+
+  // Derive the rate from a relevant conversion pair.
+  if (input.conversionPair && input.conversionPrice && input.conversionPrice > 0) {
+    const conversion = instrumentPair(input.conversionPair);
+    if (conversion) {
+      // quote/account (e.g. AUDUSD) -> multiply by the pair price.
+      if (conversion.base === instrument.quote && conversion.quote === account) {
+        return input.conversionPrice;
+      }
+      // account/quote (e.g. USDAUD) -> divide by the pair price.
+      if (conversion.base === account && conversion.quote === instrument.quote) {
+        return 1 / input.conversionPrice;
+      }
+    }
+  }
+
+  // Unknown cross; only correct when the quote is already the account currency.
   return 1;
+}
+
+/** Smallest price increment for one pip. */
+export function pipSize(symbol: string): number {
+  const instrument = instrumentPair(symbol);
+  // Non-FX instruments are quoted in decimals; treat 0.01 as one pip.
+  if (!instrument) return 0.01;
+  if (instrument.base in METAL_PIP_SIZES) return METAL_PIP_SIZES[instrument.base];
+  return instrument.quote === "JPY" ? 0.01 : 0.0001;
 }

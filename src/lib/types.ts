@@ -20,12 +20,28 @@ export interface Trade {
   exitTime: string;
   entryPrice: number;
   exitPrice: number;
+  /** Lots / contracts / shares. */
   size: number;
+  /** Total costs entered in the UI (positive). Used when `commission` is unset. */
   fees: number;
   /** Units per size unit (1 lot = 100,000 for FX, 100 for gold). */
   contractSize?: number;
   /** Quote-currency to base-currency conversion at close. */
   fxRate?: number;
+  /** Optional pair used to derive the conversion, e.g. "AUDUSD". */
+  conversionPair?: string;
+  /** Price of `conversionPair` at the close. */
+  conversionPrice?: number;
+  /** Signed swap in account currency (negative = cost). */
+  swap?: number;
+  /** Signed commission in account currency (negative = cost). */
+  commission?: number;
+  /** Stop loss recorded when the trade was opened. */
+  initialStopLoss?: number;
+  /** Broker ticket / order id, when imported. */
+  ticket?: string;
+  /** Session label, e.g. "London"; derived from entry time when unset. */
+  session?: string;
   stopLoss?: number;
   takeProfit?: number;
   account: string;

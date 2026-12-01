@@ -16,7 +16,9 @@ Reusable UI pieces live in `src/lib/components/`.
 - `LogTradeModal.svelte` — full trade entry form; creates a trade in the active
   workspace or edits the one passed in (`editing` prop), persists to SQLite.
   Infers the instrument's contract size and quote→base FX rate per symbol
-  (both overridable) and previews net P&L in the base currency.
+  (both overridable) and previews net P&L in the base currency. Risk and the
+  R-multiple use the stop recorded at entry, so moving the stop later does not
+  rewrite the trade's original risk.
 - `DateRangePicker.svelte`, `MonthCalendar.svelte` — preset + linked dual-calendar
   range picker anchored on the current month.
 

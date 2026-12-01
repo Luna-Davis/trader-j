@@ -20,9 +20,12 @@
 `TradeInput` / `TradeRecord` use `serde(rename_all = "camelCase")`, matching the
 frontend `Trade` type (`id`, `workspaceId`, `symbol`, `side`, `setup`, `status`,
 `date`, `exitDate?`, `entryTime`, `exitTime`, `entryPrice`, `exitPrice`, `size`,
-`fees`, `contractSize?`, `fxRate?`, `stopLoss?`, `takeProfit?`, `account`,
-`notes?`). `contractSize` and `fxRate` store the multipliers used to turn a
-price move into account-currency P&L (see below).
+`fees`, `contractSize?`, `fxRate?`, `conversionPair?`, `conversionPrice?`,
+`swap?`, `commission?`, `initialStopLoss?`, `ticket?`, `session?`, `stopLoss?`,
+`takeProfit?`, `account`, `notes?`). The multiplier fields (`contractSize`,
+`fxRate`/`conversionPair`/`conversionPrice`) and the signed cost fields
+(`swap`, `commission`) feed the P&L engine; `initialStopLoss` preserves the
+risk taken at entry.
 
 ## Schema
 
@@ -44,6 +47,13 @@ CREATE TABLE IF NOT EXISTS trades (
     fees REAL NOT NULL,
     contract_size REAL,
     fx_rate REAL,
+    conversion_pair TEXT,
+    conversion_price REAL,
+    swap REAL,
+    commission REAL,
+    initial_stop_loss REAL,
+    ticket TEXT,
+    session TEXT,
     stop_loss REAL,
     take_profit REAL,
     account TEXT NOT NULL,
@@ -53,8 +63,9 @@ CREATE TABLE IF NOT EXISTS trades (
 
 `ensure_schema` creates the table and additively migrates databases created by
 older releases: `workspace_id` (existing rows get `ws-personal`), `exit_date`,
-`contract_size` and `fx_rate`. It runs on startup and before each command, so
-upgrades are automatic.
+`contract_size`, `fx_rate`, `conversion_pair`, `conversion_price`, `swap`,
+`commission`, `initial_stop_loss`, `ticket` and `session`. It runs on startup
+and before each command, so upgrades are automatic.
 
 ## Frontend bridge
 
