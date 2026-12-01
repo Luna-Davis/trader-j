@@ -32,6 +32,19 @@ const METAL_PIP_SIZES: Record<string, number> = {
 
 const STANDARD_FX_LOT = 100_000;
 
+/**
+ * Lot-size categories. The multiplier is the fraction of one standard lot,
+ * so `contractSize = standardContractSize × multiplier`.
+ */
+export type LotType = "Standard" | "Mini" | "Micro" | "Nano";
+
+export const LOT_TYPES: { value: LotType; label: string; multiplier: number }[] = [
+  { value: "Standard", label: "Standard (1.00 lot)", multiplier: 1 },
+  { value: "Mini", label: "Mini (0.10 lot)", multiplier: 0.1 },
+  { value: "Micro", label: "Micro (0.01 lot)", multiplier: 0.01 },
+  { value: "Nano", label: "Nano (0.001 lot)", multiplier: 0.001 },
+];
+
 export interface InstrumentPair {
   /** e.g. "USD" */
   base: string;
@@ -58,11 +71,34 @@ export function instrumentPair(symbol: string): InstrumentPair | null {
   return { base, quote, pair };
 }
 
-/** Units represented by one unit of the trade's `size` field. */
+/** Units represented by one standard lot of the symbol. */
 export function inferContractSize(symbol: string): number {
   const instrument = instrumentPair(symbol);
   if (!instrument) return 1; // stocks, crypto, futures: one unit per size
   return METAL_CONTRACT_SIZES[instrument.base] ?? STANDARD_FX_LOT;
+}
+
+/** Units represented by one lot of the chosen category. */
+export function contractSizeForLotType(symbol: string, lotType: LotType): number {
+  const standard = inferContractSize(symbol);
+  const entry = LOT_TYPES.find((t) => t.value === lotType) ?? LOT_TYPES[0];
+  return standard * entry.multiplier;
+}
+
+/** Closest lot category for a stored contract size. */
+export function lotTypeFor(symbol: string, contractSize?: number): LotType {
+  const standard = inferContractSize(symbol);
+  const ratio = (contractSize && contractSize > 0 ? contractSize : standard) / standard;
+  let best = LOT_TYPES[0];
+  let bestDiff = Infinity;
+  for (const entry of LOT_TYPES) {
+    const diff = Math.abs(ratio - entry.multiplier);
+    if (diff < bestDiff) {
+      best = entry;
+      bestDiff = diff;
+    }
+  }
+  return best.value;
 }
 
 export interface ConversionInput {

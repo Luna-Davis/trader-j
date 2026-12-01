@@ -24,7 +24,10 @@ export interface Trade {
   size: number;
   /** Total costs entered in the UI (positive). Used when `commission` is unset. */
   fees: number;
-  /** Units per size unit (1 lot = 100,000 for FX, 100 for gold). */
+  /**
+   * Units per size unit. A standard FX lot is 100,000; Mini/Micro/Nano scale
+   * by 0.1/0.01/0.001. Derived from the selected lot type in the UI.
+   */
   contractSize?: number;
   /** Quote-currency to base-currency conversion at close. */
   fxRate?: number;

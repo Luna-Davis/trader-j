@@ -74,8 +74,10 @@ src/
     pair's orientation).
   - Net: `gross + swap + commission`; `commission` is signed (negative =
     cost) and falls back to `−fees` for UI-entered trades.
-  - `contractSize` is 100,000 per FX lot and 100 per gold lot, inferred by
-    `src/lib/utils/instruments.ts` and overridable per trade.
+  - `contractSize` is the units in one lot: 100,000 for a standard FX lot,
+    100 for gold, and Standard/Mini/Micro/Nano scale it by 1 / 0.1 / 0.01 /
+    0.001. The form selects a lot type; `src/lib/utils/instruments.ts` resolves
+    the units and the value stays overridable per trade.
   - Risk uses the **initial** stop loss, so moving the stop later does not
     change R-multiples. Helpers also cover pips, risk %, hold time, max
     drawdown, average win/loss, expectancy, running balances and setup/pair/

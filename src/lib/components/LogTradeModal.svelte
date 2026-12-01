@@ -4,7 +4,14 @@
   import { accountsForWorkspace, workspaceState } from "$lib/state/workspaces.svelte";
   import { todayIso } from "$lib/utils/date";
   import { formatCurrency } from "$lib/utils/format";
-  import { inferContractSize, instrumentPair, quoteToAccountRate } from "$lib/utils/instruments";
+  import {
+    contractSizeForLotType,
+    instrumentPair,
+    LOT_TYPES,
+    lotTypeFor,
+    quoteToAccountRate,
+    type LotType,
+  } from "$lib/utils/instruments";
   import type { Side, Trade } from "$lib/types";
 
   interface Props {
@@ -28,15 +35,15 @@
   let fees = $state(1.2);
   let stopLoss = $state(1.081);
   let takeProfit = $state(1.095);
-  // Optional overrides. 0 means "use the inferred value for this symbol".
-  let contractSizeOverride = $state(0);
+  // Standard/Mini/Micro/Nano already imply the units-per-lot, so the form no
+  // longer asks for a raw contract size.
+  let lotType = $state<LotType>("Standard");
   let fxRateOverride = $state(0);
   let setup = $state("Breakout");
   let account = $state("");
   let notes = $state("");
 
   const pair = $derived(instrumentPair(symbol));
-  const inferredContractSize = $derived(inferContractSize(symbol));
 
   /** Quote -> account rate at a price, using the edited trade's conversion. */
   function conversionRate(price: number): number {
@@ -51,7 +58,7 @@
   }
 
   const inferredFxRate = $derived(conversionRate(exitPrice));
-  const contractSize = $derived(contractSizeOverride > 0 ? contractSizeOverride : inferredContractSize);
+  const contractSize = $derived(contractSizeForLotType(symbol, lotType));
   const fxRate = $derived(fxRateOverride > 0 ? fxRateOverride : inferredFxRate);
   const dir = $derived(side === "Long" ? 1 : -1);
 
@@ -73,12 +80,8 @@
     fees = trade.fees;
     stopLoss = trade.stopLoss ?? 0;
     takeProfit = trade.takeProfit ?? 0;
-    // Only keep an override when it differs from the inferred value, so the
-    // form continues to follow the symbol/price for normal trades.
-    contractSizeOverride =
-      trade.contractSize && Math.abs(trade.contractSize - inferContractSize(trade.symbol)) > 1e-9
-        ? trade.contractSize
-        : 0;
+    // Recover the lot category from the stored units-per-lot.
+    lotType = lotTypeFor(trade.symbol, trade.contractSize);
     const derivedRate = quoteToAccountRate({
       symbol: trade.symbol,
       accountCurrency: settingsState.baseCurrency,
@@ -150,8 +153,8 @@
       exitPrice,
       size,
       fees,
-      // Persist only explicit overrides; P&L derives the rest from the symbol.
-      contractSize: contractSizeOverride > 0 ? contractSizeOverride : undefined,
+      // The lot category is persisted as its units-per-lot multiplier.
+      contractSize,
       fxRate: fxRateOverride > 0 ? fxRateOverride : undefined,
       // Carry internal fields through an edit; they have no form controls yet.
       swap: editing?.swap,
@@ -246,16 +249,16 @@
 
         <label class="block">
           <span class="mb-1 block text-[11px] font-medium text-gray-600">
-            Contract size <span class="font-normal text-gray-400">(units per lot)</span>
+            Lot type <span class="font-normal text-gray-400">({contractSize.toLocaleString()} units)</span>
           </span>
-          <input
-            type="number"
-            step="any"
-            class="h-9 w-full rounded-md border border-[#E5E7EB] px-2.5 text-[12px] outline-none focus:border-[var(--tj-accent)] focus:ring-2 focus:ring-[var(--tj-accent)]/20"
-            placeholder={String(inferredContractSize)}
-            value={contractSizeOverride > 0 ? contractSizeOverride : ""}
-            oninput={(e) => (contractSizeOverride = Number(e.currentTarget.value) || 0)}
-          />
+          <select
+            class="h-9 w-full rounded-md border border-[#E5E7EB] bg-white px-2 text-[12px] outline-none focus:border-[var(--tj-accent)] focus:ring-2 focus:ring-[var(--tj-accent)]/20"
+            bind:value={lotType}
+          >
+            {#each LOT_TYPES as lot}
+              <option value={lot.value}>{lot.label}</option>
+            {/each}
+          </select>
         </label>
         <label class="block">
           <span class="mb-1 block text-[11px] font-medium text-gray-600">
