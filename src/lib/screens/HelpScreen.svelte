@@ -48,7 +48,7 @@
       id: "connect-broker",
       title: "Connecting a broker account",
       category: "Account & settings",
-      body: "Broker integrations are coming soon (see Settings -> Integrations). For now you add trades manually with the Log trade button.",
+      body: "Broker integrations are not available yet. For now you add trades manually with the Log trade button.",
     },
     {
       id: "calendar-heatmap",

@@ -40,8 +40,9 @@ Implements the design spec in `Design/` (source image: `Design/UI-design.png`).
   selection changes the data scope in place, while "Manage workspaces" and
   "Create workspace" open the Workspaces screen.
 - **Profile setup** (first load): username + trader type; saved as the profile.
-- **Settings**: Profile (incl. systemwide base currency + timezone), Notifications,
-  Integrations (coming soon), Appearance (systemwide accent colour). Settings
-  persist across restarts.
+- **Settings**: Profile (incl. systemwide base currency + timezone), Appearance
+  (systemwide accent colour). Notifications and broker Integrations were removed
+  for now (standalone app; broker linking not available yet) and will return with
+  their own update/persistence work. Settings persist across restarts.
 - **Help center**: working search, category filters, expandable articles,
   contact support, and feedback.
