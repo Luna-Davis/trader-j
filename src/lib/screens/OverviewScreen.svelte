@@ -15,12 +15,14 @@
     wins,
     profitFactor,
   } from "$lib/data/trades";
-  import { tradeState } from "$lib/state/trades.svelte";
-  import { formatSignedCurrency, formatPercent, formatTradePnl, formatCurrency, formatNumber } from "$lib/utils/format";
+  import { tradesForWorkspace } from "$lib/state/trades.svelte";
+  import { workspaceState } from "$lib/state/workspaces.svelte";
+  import { formatSignedCurrency, formatPercent, formatTradePnl, formatNumber } from "$lib/utils/format";
+  import { shiftDays, todayIso } from "$lib/utils/date";
   import { ui } from "$lib/state/ui.svelte";
   import type { Trade } from "$lib/types";
 
-  let list = $derived(tradeState.trades);
+  let list = $derived(tradesForWorkspace(workspaceState.selectedId));
 
   let scopedList = $derived.by(() => {
     const range = ui.range;
@@ -38,21 +40,12 @@
   const ranges = ["1W", "1M", "3M", "All"];
 
   let latestTradeDate = $derived.by(() => {
-    let latest = "2026-11-23";
+    let latest = "";
     for (const t of list) {
       if (t.date > latest) latest = t.date;
     }
-    return latest;
+    return latest || todayIso();
   });
-
-  function shiftDays(iso: string, days: number): string {
-    const d = new Date(`${iso}T12:00:00`);
-    d.setDate(d.getDate() + days);
-    const y = d.getFullYear();
-    const m = String(d.getMonth() + 1).padStart(2, "0");
-    const day = String(d.getDate()).padStart(2, "0");
-    return `${y}-${m}-${day}`;
-  }
 
   function applyChip(r: string): void {
     if (r === "All") {

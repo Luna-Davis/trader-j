@@ -40,7 +40,7 @@
       onclick={() => (switcherOpen = !switcherOpen)}
     >
       <span class="flex items-center gap-2">
-        <span class="flex h-5 w-5 items-center justify-center rounded bg-[var(--tj-accent)] text-[9px] font-bold text-white">P</span>
+        <span class="flex h-5 w-5 items-center justify-center rounded bg-[var(--tj-accent)] text-[9px] font-bold text-white">{(selectedWorkspace()?.name ?? "Personal workspace").charAt(0).toUpperCase()}</span>
         {selectedWorkspace()?.name ?? "Personal workspace"}
       </span>
       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-gray-500">
@@ -53,7 +53,9 @@
           onClose={() => (switcherOpen = false)}
           onSelect={(id) => {
             switcherOpen = false;
-            ui.screen = "workspaces";
+            // Selecting a workspace only changes the data scope; the
+            // manage/create entries navigate to the Workspaces screen.
+            if (id === "manage" || id === "create") ui.screen = "workspaces";
           }}
         />
       </div>

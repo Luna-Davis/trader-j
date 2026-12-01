@@ -1,9 +1,20 @@
 <script lang="ts">
   import { formatCurrency } from "$lib/utils/format";
   import { ui } from "$lib/state/ui.svelte";
-  import { workspaceState, selectWorkspace, createWorkspace, addAccount, removeAccount, selectedWorkspace } from "$lib/state/workspaces.svelte";
+  import {
+    accountsForWorkspace,
+    addAccount,
+    createWorkspace,
+    removeAccount,
+    selectWorkspace,
+    selectedWorkspace,
+    workspaceAccountCount,
+    workspaceState,
+    workspaceTradeCount,
+  } from "$lib/state/workspaces.svelte";
 
   let selected = $derived(workspaceState.selectedId);
+  let accounts = $derived(accountsForWorkspace(workspaceState.selectedId));
 
   let newWorkspaceName = $state("");
   let addAccountOpen = $state(false);
@@ -17,11 +28,8 @@
 
   function makeAccount(): void {
     addAccount({
-      id: `acc-${Date.now()}`,
       name: accountName.trim() || "New account",
       broker: accountBroker.trim() || "Manual",
-      balance: 0,
-      status: "Active",
     });
     accountName = "";
     accountBroker = "";
@@ -39,7 +47,7 @@
   <div>
     <h2 class="text-[13px] font-semibold text-[#111827]">Your workspaces</h2>
     <div class="mt-3 grid grid-cols-1 gap-4 md:grid-cols-3">
-      {#each workspaceState.list as w (w.id)}
+      {#each workspaceState.workspaces as w (w.id)}
         <button
           type="button"
           onclick={() => selectWorkspace(w.id)}
@@ -49,7 +57,7 @@
             <span class="absolute right-3 top-3 rounded-full bg-[#DCFCE7] px-2 py-0.5 text-[10px] font-semibold text-[#15803D]">Active</span>
           {/if}
           <p class="text-[14px] font-semibold text-[#111827]">{w.name}</p>
-          <p class="mt-1 text-[11px] text-gray-500">{w.accounts} accounts · {w.trades} trades</p>
+          <p class="mt-1 text-[11px] text-gray-500">{workspaceAccountCount(w.id)} accounts · {workspaceTradeCount(w.id)} trades</p>
         </button>
       {/each}
       <div class="rounded-xl border border-dashed border-[#9CA3AF] bg-[#F9FAFB] p-4">
@@ -97,7 +105,7 @@
           </tr>
         </thead>
         <tbody>
-          {#each workspaceState.accounts as a (a.id)}
+          {#each accounts as a (a.id)}
             <tr class="border-t border-[#F3F4F6]">
               <td class="px-4 py-2.5 font-medium text-[#111827]">{a.name}</td>
               <td class="px-4 py-2.5 text-gray-500">{a.broker}</td>
@@ -106,9 +114,15 @@
                 <span class="inline-block rounded-full bg-[#DCFCE7] px-2 py-0.5 text-[10px] font-semibold text-[#15803D]">{a.status}</span>
               </td>
               <td class="px-4 py-2.5 text-right">
-                <button type="button" aria-label="Remove account" onclick={() => removeAccount(a.id)} class="text-gray-400 hover:text-[#111827]">
-                  <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" /></svg>
+                <button type="button" aria-label="Remove account" onclick={() => removeAccount(a.id)} class="text-gray-400 hover:text-[#DC2626]">
+                  <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" /><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /><path d="M10 11v6M14 11v6" /></svg>
                 </button>
+              </td>
+            </tr>
+          {:else}
+            <tr class="border-t border-[#F3F4F6]">
+              <td colspan="5" class="px-4 py-10 text-center text-[12px] text-gray-500">
+                No accounts in this workspace yet. Add one to assign trades to it.
               </td>
             </tr>
           {/each}

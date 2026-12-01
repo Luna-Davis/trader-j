@@ -1,18 +1,4 @@
-import type { Account, CumulativePoint, Trade, Workspace } from "../types";
-
-/* ------------------------------------------------------------------ */
-/* Mock data                                                           */
-/* ------------------------------------------------------------------ */
-
-export const workspaces: Workspace[] = [
-  { id: "ws-personal", name: "Personal workspace", active: true, accounts: 2, trades: 38 },
-  { id: "ws-lab", name: "Strategy lab", active: false, accounts: 1, trades: 12 },
-];
-
-export const accounts: Account[] = [
-  { id: "acc-1", name: "Live · Interactive Brokers", broker: "Interactive Brokers", balance: 28450.5, status: "Active" },
-  { id: "acc-2", name: "Paper · Thinkorswim", broker: "Thinkorswim", balance: 12000, status: "Active" },
-];
+import type { CumulativePoint, Trade } from "../types";
 
 /* ------------------------------------------------------------------ */
 /* Derived stats (operate on a given trade list)                       */

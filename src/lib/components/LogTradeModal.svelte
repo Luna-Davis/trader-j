@@ -1,17 +1,22 @@
 <script lang="ts">
-  import { saveTrade } from "$lib/state/trades.svelte";
-  import type { Trade } from "$lib/types";
+  import { saveTrade, updateTrade } from "$lib/state/trades.svelte";
+  import { accountsForWorkspace, workspaceState } from "$lib/state/workspaces.svelte";
+  import { todayIso } from "$lib/utils/date";
+  import type { Side, Trade } from "$lib/types";
 
   interface Props {
     onClose: () => void;
+    editing?: Trade | null;
   }
 
-  let { onClose }: Props = $props();
+  let { onClose, editing = null }: Props = $props();
+
+  const today = todayIso();
 
   let symbol = $state("EURUSD");
-  let side = $state<"Long" | "Short">("Long");
-  let entryDate = $state("2026-11-23");
-  let exitDate = $state("2026-11-23");
+  let side = $state<Side>("Long");
+  let entryDate = $state(today);
+  let exitDate = $state(today);
   let entryTime = $state("09:30");
   let exitTime = $state("10:45");
   let entryPrice = $state(1.085);
@@ -21,8 +26,37 @@
   let stopLoss = $state(1.081);
   let takeProfit = $state(1.095);
   let setup = $state("Breakout");
-  let account = $state("Personal account");
+  let account = $state("");
   let notes = $state("");
+
+  let targetWorkspaceId = $derived(editing?.workspaceId ?? workspaceState.selectedId);
+
+  // Populate the form when editing an existing trade.
+  $effect(() => {
+    const trade = editing;
+    if (!trade) return;
+    symbol = trade.symbol;
+    side = trade.side;
+    entryDate = trade.date;
+    exitDate = trade.date;
+    entryTime = trade.entryTime;
+    exitTime = trade.exitTime;
+    entryPrice = trade.entryPrice;
+    exitPrice = trade.exitPrice;
+    size = trade.size;
+    fees = trade.fees;
+    stopLoss = trade.stopLoss ?? 0;
+    takeProfit = trade.takeProfit ?? 0;
+    setup = trade.setup;
+    account = trade.account;
+    notes = trade.notes ?? "";
+  });
+
+  // Default a new trade to the active workspace's first account.
+  $effect(() => {
+    if (editing) return;
+    account = accountsForWorkspace(targetWorkspaceId)[0]?.name ?? "Unassigned";
+  });
 
   const setups = ["Breakout", "Trend pull", "Pullback", "Fade", "Reversal", "Gap and go"];
 
@@ -30,13 +64,21 @@
   let risk = $derived(Math.abs(entryPrice - stopLoss) * size);
   let rMultiple = $derived(risk > 0 ? ((exitPrice - entryPrice) * size * (side === "Long" ? 1 : -1)) / risk : 0);
 
+  let accountOptions = $derived.by(() => {
+    const names = accountsForWorkspace(targetWorkspaceId).map((a) => a.name);
+    if (account && !names.includes(account)) names.unshift(account);
+    if (names.length === 0) names.push("Unassigned");
+    return names;
+  });
+
   function save(): void {
     const trade: Trade = {
-      id: `T-${Date.now()}`,
+      id: editing?.id ?? `T-${Date.now()}`,
+      workspaceId: targetWorkspaceId,
       symbol,
       side,
       setup,
-      status: "Closed",
+      status: editing?.status ?? "Closed",
       date: entryDate,
       entryTime,
       exitTime,
@@ -44,23 +86,24 @@
       exitPrice,
       size,
       fees,
-      stopLoss: stopLoss || undefined,
-      takeProfit: takeProfit || undefined,
-      account,
+      stopLoss: stopLoss > 0 ? stopLoss : undefined,
+      takeProfit: takeProfit > 0 ? takeProfit : undefined,
+      account: account || "Unassigned",
       notes: notes || undefined,
     };
-    void saveTrade(trade).then(() => onClose());
+    const action = editing ? updateTrade(trade) : saveTrade(trade);
+    void action.then(() => onClose());
   }
 </script>
 
-<!-- Log a trade modal -->
+<!-- Log / edit a trade modal -->
 <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-6">
   <div class="max-h-[90vh] w-[720px] max-w-full overflow-y-auto rounded-2xl bg-white shadow-2xl">
     <!-- Header -->
     <div class="flex items-start justify-between border-b border-[#E5E7EB] px-6 pt-5 pb-4">
       <div>
-        <h2 class="text-[16px] font-semibold text-[#111827]">Log a trade</h2>
-        <p class="mt-0.5 text-[12px] text-gray-500">Record a new trade and see the result instantly.</p>
+        <h2 class="text-[16px] font-semibold text-[#111827]">{editing ? "Edit trade" : "Log a trade"}</h2>
+        <p class="mt-0.5 text-[12px] text-gray-500">{editing ? "Update this trade and see the result instantly." : "Record a new trade and see the result instantly."}</p>
       </div>
       <button type="button" onclick={onClose} aria-label="Close log trade dialog" class="rounded-md p-1 text-gray-400 hover:bg-gray-100 hover:text-[#111827]">
         <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12" /></svg>
@@ -82,7 +125,7 @@
               <button
                 type="button"
                 onclick={() => (side = s as "Long" | "Short")}
-                class="flex-1 rounded px-2 py-1 text-[12px] font-semibold transition-colors {side === s ? (s === "Long" ? 'bg-[var(--tj-accent)] text-white' : 'bg-[#DC2626] text-white') : 'text-gray-500'}"
+                class="flex-1 rounded px-2 py-1 text-[12px] font-semibold transition-colors {side === s ? (s === 'Long' ? 'bg-[var(--tj-accent)] text-white' : 'bg-[#DC2626] text-white') : 'text-gray-500'}"
               >
                 {s}
               </button>
@@ -146,8 +189,9 @@
         <label class="block">
           <span class="mb-1 block text-[11px] font-medium text-gray-600">Account</span>
           <select class="h-9 w-full rounded-md border border-[#E5E7EB] bg-white px-2 text-[12px] outline-none focus:border-[var(--tj-accent)] focus:ring-2 focus:ring-[var(--tj-accent)]/20" bind:value={account}>
-            <option>Personal account</option>
-            <option>Strategy lab</option>
+            {#each accountOptions as option (option)}
+              <option value={option}>{option}</option>
+            {/each}
           </select>
         </label>
       </div>
@@ -188,7 +232,7 @@
       </label>
       <div class="flex items-center gap-2">
         <button type="button" onclick={onClose} class="rounded-md border border-[#E5E7EB] bg-white px-3 py-1.5 text-[12px] font-medium text-[#374151] hover:bg-gray-50">Cancel</button>
-        <button type="button" onclick={save} class="rounded-md bg-[var(--tj-accent)] px-3 py-1.5 text-[12px] font-semibold text-white hover:bg-[#15803D]">Save trade</button>
+        <button type="button" onclick={save} class="rounded-md bg-[var(--tj-accent)] px-3 py-1.5 text-[12px] font-semibold text-white hover:bg-[#15803D]">{editing ? "Save changes" : "Save trade"}</button>
       </div>
     </div>
   </div>

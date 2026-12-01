@@ -43,11 +43,14 @@ calendar, settings, help, log-trade modal, date-range picker, workspace switcher
 and workspaces screen are implemented against **real user data** (no mock data).
 
 Trades are persisted to a local **SQLite** database via Tauri commands
-(`init_db`, `save_trade`, `list_trades`, plus the stock `greet`); see
-[Backend](docs/backend.md). First load asks for a username + trader type;
-trades logged through the Log-trade form are stored and drive Overview,
-Trade journal, Analytics and Calendar. The top-bar date-range calendar is a
-systemwide filter. Settings offers Profile, Notifications, Integrations
-(coming soon) and Appearance (systemwide accent colour + base currency).
+(`init_db`, `save_trade`, `update_trade`, `delete_trade`, `list_trades`, plus the
+stock `greet`); see [Backend](docs/backend.md). First load asks for a username +
+trader type; trades logged through the Log-trade form are stored and drive
+Overview, Trade journal, Analytics and Calendar. Trades and accounts are scoped
+to the active **workspace**, and journal rows can be edited or deleted. The
+top-bar date-range calendar is a systemwide filter with current-date defaults.
+Settings offers Profile, Notifications, Integrations (coming soon) and
+Appearance (systemwide accent colour + base currency); settings, workspaces,
+accounts and the active workspace persist across restarts.
 
 In plain-browser mode (no Tauri backend) the app falls back to `localStorage`.

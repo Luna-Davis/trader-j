@@ -18,15 +18,15 @@
   const R = 15.9155; // circumference = 100
   const C = 2 * Math.PI * R;
 
-  let acc = 0;
-  let arcs = $derived(
-    segments.map((s) => {
+  let arcs = $derived.by(() => {
+    let start = 0;
+    return segments.map((s) => {
       const pct = total > 0 ? (s.value / total) * 100 : 0;
-      const start = acc;
-      acc += pct;
-      return { ...s, pct, offset: 25 - start };
-    }),
-  );
+      const offset = 25 - start;
+      start += pct;
+      return { ...s, pct, offset };
+    });
+  });
 </script>
 
 <div class="flex items-center gap-6">

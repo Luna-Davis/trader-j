@@ -2,6 +2,7 @@
   import { ui } from "$lib/state/ui.svelte";
   import type { ScreenId } from "$lib/types";
   import { profileState } from "$lib/state/profile.svelte";
+  import { shiftDays, todayIso } from "$lib/utils/date";
   import DateRangePicker from "./DateRangePicker.svelte";
 
   const pageTitles: Record<ScreenId, string> = {
@@ -16,7 +17,8 @@
 
   let rangeOpen = $state(false);
   let profileOpen = $state(false);
-  let draft = $state<{ start: string; end: string }>({ start: "2026-11-01", end: "2026-11-23" });
+  const today = todayIso();
+  let draft = $state<{ start: string; end: string }>({ start: shiftDays(today, -29), end: today });
 
   function rangeLabel(): string {
     const range = ui.range;
@@ -27,7 +29,7 @@
   }
 
   function openRangePicker(): void {
-    draft = { start: ui.range?.start ?? "2026-11-01", end: ui.range?.end ?? "2026-11-23" };
+    draft = { start: ui.range?.start ?? shiftDays(todayIso(), -29), end: ui.range?.end ?? todayIso() };
     rangeOpen = true;
   }
 </script>
@@ -81,7 +83,10 @@
     <button
       type="button"
       class="inline-flex items-center gap-1.5 rounded-md bg-[var(--tj-accent)] px-3 py-1.5 text-[12px] font-semibold text-white transition-colors hover:bg-[#15803D]"
-      onclick={() => (ui.logTradeOpen = true)}
+      onclick={() => {
+        ui.editingTrade = null;
+        ui.logTradeOpen = true;
+      }}
     >
       <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14" /></svg>
       Log trade

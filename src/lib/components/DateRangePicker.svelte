@@ -1,5 +1,13 @@
 <script lang="ts">
   import MonthCalendar from "./MonthCalendar.svelte";
+  import {
+    firstOfMonthIso,
+    lastOfMonthIso,
+    monthParts,
+    shiftDays,
+    shiftMonth,
+    todayIso,
+  } from "$lib/utils/date";
 
   interface Props {
     draft: { start: string; end: string };
@@ -10,9 +18,8 @@
 
   let { draft, onChange, onClose, onApply }: Props = $props();
 
-  const DEFAULT_START = "2026-11-01";
-  const DEFAULT_END = "2026-11-23";
-  const TODAY = DEFAULT_END;
+  const TODAY = todayIso();
+  const current = monthParts(TODAY);
 
   interface Preset {
     id: string;
@@ -21,34 +28,46 @@
     end: string;
   }
 
-  function shiftDays(iso: string, days: number): string {
-    const d = new Date(`${iso}T12:00:00`);
-    d.setDate(d.getDate() + days);
-    const y = d.getFullYear();
-    const m = String(d.getMonth() + 1).padStart(2, "0");
-    const day = String(d.getDate()).padStart(2, "0");
-    return `${y}-${m}-${day}`;
-  }
+  const thisMonthStart = firstOfMonthIso(current.year, current.month);
+  const lastMonth = shiftMonth(current.year, current.month, -1);
 
   const presets: Preset[] = [
     { id: "today", label: "Today", start: TODAY, end: TODAY },
-    { id: "yesterday", label: "Yesterday", start: shiftDays(TODAY, -1), end: TODAY },
+    { id: "yesterday", label: "Yesterday", start: shiftDays(TODAY, -1), end: shiftDays(TODAY, -1) },
     { id: "7d", label: "Last 7 days", start: shiftDays(TODAY, -6), end: TODAY },
     { id: "30d", label: "Last 30 days", start: shiftDays(TODAY, -29), end: TODAY },
-    { id: "month", label: "This month", start: "2026-11-01", end: "2026-11-30" },
-    { id: "last-month", label: "Last month", start: "2026-10-01", end: "2026-10-31" },
+    { id: "month", label: "This month", start: thisMonthStart, end: TODAY },
+    {
+      id: "last-month",
+      label: "Last month",
+      start: firstOfMonthIso(lastMonth.year, lastMonth.month),
+      end: lastOfMonthIso(lastMonth.year, lastMonth.month),
+    },
   ];
 
-  let presetId = $state<string | null>("month");
+  let presetId = $state<string | null>(null);
 
-  let octYear = $state(2026);
-  let octMonth = $state(10);
-  let novYear = $state(2026);
-  let novMonth = $state(11);
+  // Right calendar shows this month; left calendar is always the month before.
+  let cursor = $state({ year: current.year, month: current.month });
+  let left = $derived(shiftMonth(cursor.year, cursor.month, -1));
+  let right = $derived(shiftMonth(cursor.year, cursor.month, 0));
+
+  function moveMonths(delta: number): void {
+    cursor = shiftMonth(cursor.year, cursor.month, delta);
+  }
 
   function applyPreset(p: Preset): void {
     presetId = p.id;
     onChange({ start: p.start, end: p.end });
+  }
+
+  function selectDate(iso: string): void {
+    presetId = null;
+    if (iso < draft.start) {
+      onChange({ start: iso, end: draft.end < iso ? iso : draft.end });
+    } else {
+      onChange({ start: draft.start, end: iso });
+    }
   }
 
   function formatShort(iso: string): string {
@@ -85,21 +104,21 @@
     <div class="grid flex-1 grid-cols-2 gap-4">
       <div class="rounded-xl border border-[#E5E7EB] p-3">
         <div class="flex items-center justify-between">
-          <p class="text-[12px] font-semibold text-[#111827]">{new Date(octYear, octMonth - 1, 1).toLocaleString("en-US", { month: "long" })} {octYear}</p>
-          <button type="button" onclick={() => { octYear = octMonth === 1 ? 2027 : octYear; octMonth = octMonth === 1 ? 12 : octMonth - 1; }} aria-label="Previous month" class="text-gray-400 hover:text-[#111827]">
+          <p class="text-[12px] font-semibold text-[#111827]">{new Date(left.year, left.month - 1, 1).toLocaleString("en-US", { month: "long" })} {left.year}</p>
+          <button type="button" onclick={() => moveMonths(-1)} aria-label="Previous month" class="text-gray-400 hover:text-[#111827]">
             <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6" /></svg>
           </button>
         </div>
-        <MonthCalendar year={octYear} month={octMonth} rangeStart={draft.start} rangeEnd={draft.end} onSelect={(d) => onChange({ start: d, end: draft.end })} />
+        <MonthCalendar year={left.year} month={left.month} rangeStart={draft.start} rangeEnd={draft.end} onSelect={selectDate} />
       </div>
       <div class="rounded-xl border border-[#E5E7EB] p-3">
         <div class="flex items-center justify-between">
-          <p class="text-[12px] font-semibold text-[#111827]">{new Date(novYear, novMonth - 1, 1).toLocaleString("en-US", { month: "long" })} {novYear}</p>
-          <button type="button" onclick={() => { novYear = novMonth === 12 ? 2027 : novYear; novMonth = novMonth === 12 ? 1 : novMonth + 1; }} aria-label="Next month" class="text-gray-400 hover:text-[#111827]">
+          <p class="text-[12px] font-semibold text-[#111827]">{new Date(right.year, right.month - 1, 1).toLocaleString("en-US", { month: "long" })} {right.year}</p>
+          <button type="button" onclick={() => moveMonths(1)} aria-label="Next month" class="text-gray-400 hover:text-[#111827]">
             <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6" /></svg>
           </button>
         </div>
-        <MonthCalendar year={novYear} month={novMonth} rangeStart={draft.start} rangeEnd={draft.end} onSelect={(d) => onChange({ start: draft.start, end: d })} />
+        <MonthCalendar year={right.year} month={right.month} rangeStart={draft.start} rangeEnd={draft.end} onSelect={selectDate} />
       </div>
     </div>
   </div>

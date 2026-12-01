@@ -52,5 +52,11 @@
 {/if}
 
 {#if ui.logTradeOpen}
-  <LogTradeModal onClose={() => (ui.logTradeOpen = false)} />
+  <LogTradeModal
+    editing={ui.editingTrade}
+    onClose={() => {
+      ui.logTradeOpen = false;
+      ui.editingTrade = null;
+    }}
+  />
 {/if}

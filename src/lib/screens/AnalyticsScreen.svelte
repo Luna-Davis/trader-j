@@ -3,13 +3,14 @@
   import AreaChart from "$lib/components/charts/AreaChart.svelte";
   import BarChart from "$lib/components/charts/BarChart.svelte";
   import { cumulativeSeries, losses, netPnl, pnlBySetup, pnlByWeekday, pnlFor, totalTrades, tradesForRange, winRate, wins } from "$lib/data/trades";
-  import { tradeState } from "$lib/state/trades.svelte";
+  import { tradesForWorkspace } from "$lib/state/trades.svelte";
+  import { workspaceState } from "$lib/state/workspaces.svelte";
   import { ui } from "$lib/state/ui.svelte";
   import { formatPercent, formatSignedCurrency } from "$lib/utils/format";
 
   let list = $derived.by(() => {
     const range = ui.range;
-    const all = tradeState.trades;
+    const all = tradesForWorkspace(workspaceState.selectedId);
     if (!range) return all;
     return tradesForRange(all, range.start, range.end);
   });

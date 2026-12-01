@@ -1,4 +1,4 @@
-import type { ScreenId } from "../types";
+import type { ScreenId, Trade } from "../types";
 
 /**
  * Cross-screen UI state for the SPA shell. Module-level runes are allowed
@@ -8,11 +8,14 @@ import type { ScreenId } from "../types";
 export const ui = $state<{
   screen: ScreenId;
   logTradeOpen: boolean;
+  /** Trade being edited in the log-trade modal; null means "create". */
+  editingTrade: Trade | null;
   range: { start: string; end: string } | null;
   search: string;
 }>({
   screen: "overview",
   logTradeOpen: false,
+  editingTrade: null,
   range: null,
   search: "",
 });

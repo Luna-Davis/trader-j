@@ -23,13 +23,15 @@ src/
     +page.svelte           # app shell: sidebar + topbar + screen switch + modal
   lib/
     types.ts               # shared TS types (Trade, ScreenId, ...)
+    constants.ts           # default workspace id/name
     data/trades.ts         # derived stats over a trade list (no mock data)
     utils/format.ts        # currency/number/date formatting (base currency aware)
+    utils/date.ts          # local ISO date helpers (today, shifts, month math)
     state/ui.svelte.ts     # shared UI state ($state rune store)
     state/trades.svelte.ts # trade source of truth, synced with SQLite
     state/profile.svelte.ts# user profile (+ localStorage)
-    state/settings.svelte.ts# base currency, timezone, appearance
-    state/workspaces.svelte.ts# workspaces + accounts
+    state/settings.svelte.ts# base currency, timezone, appearance (+ localStorage)
+    state/workspaces.svelte.ts# workspaces + accounts, scoped and persisted
     components/
       Sidebar.svelte
       TopBar.svelte
@@ -54,16 +56,23 @@ src/
 ## Data flow
 
 - **Trades** are persisted in **SQLite** and loaded into `tradeState`
-  (`src/lib/state/trades.svelte.ts`) via `loadTrades()`; `saveTrade()` writes
-  through `invoke("save_trade")` then reloads. No mock data.
+  (`src/lib/state/trades.svelte.ts`) via `loadTrades()`; `saveTrade()`,
+  `updateTrade()` and `deleteTrade()` write through the matching Tauri command
+  then reload. No mock data.
+- Every trade carries a `workspaceId`; the data screens (Overview, Trade journal,
+  Analytics, Calendar) show only trades from the selected workspace. Accounts
+  are scoped the same way. Older rows are migrated to the default workspace.
 - Pure helpers in `src/lib/data/trades.ts` compute derived stats from a given
   trade list (net P&L, win rate, profit factor, cumulative series, per-setup /
   per-weekday breakdowns, range filtering) so the UI is internally consistent.
 - Formatting helpers in `src/lib/utils/format.ts`; currency output uses the
-  systemwide **base currency** from `settingsState`.
+  systemwide **base currency** from `settingsState`. Settings and the workspace
+  list/selection persist to `localStorage`; date defaults come from
+  `src/lib/utils/date.ts` (local today), never a hard-coded demo date.
 - Shared cross-screen state lives in `src/lib/state/*.svelte.ts` using Svelte 5
-  module-level `$state`: `ui` (screen, log-trade modal, date-range filter,
-  search), `tradeState`, `profileState`, `settingsState`, `workspaceState`.
+  module-level `$state`: `ui` (screen, log-trade modal, edited trade, date-range
+  filter, search), `tradeState`, `profileState`, `settingsState`,
+  `workspaceState`.
 - **First load:** profile setup modal asks for username + trader type; restored
   from `localStorage`.
 - Navigation is state-based (no router); the sidebar/top bar mutate the store.
@@ -76,4 +85,5 @@ gradient fill, donut with legend, vertical bars. All in Tailwind-styled markup.
 ## Backend
 
 Tauri commands are registered in `src-tauri/src/lib.rs` (`greet`, `init_db`,
-`save_trade`, `list_trades`); see [Backend](backend.md).
+`save_trade`, `update_trade`, `delete_trade`, `list_trades`); see
+[Backend](backend.md).

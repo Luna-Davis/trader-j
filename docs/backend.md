@@ -11,13 +11,15 @@
 | Command | Signature | Purpose |
 | --- | --- | --- |
 | `greet` | `(name: string) -> string` | Stock scaffold example. |
-| `init_db` | `() -> Result<(), string>` | Create `trades` table if missing. |
+| `init_db` | `() -> Result<(), string>` | Create/migrate the `trades` table. |
 | `save_trade` | `(trade: TradeInput) -> Result<string, string>` | Insert or upsert a trade (`ON CONFLICT(id) DO UPDATE`). Returns the id. |
+| `update_trade` | `(trade: TradeInput) -> Result<(), string>` | Upsert an edited trade. |
+| `delete_trade` | `(id: string) -> Result<(), string>` | Delete a trade by id. |
 | `list_trades` | `() -> Result<TradeRecord[], string>` | All trades, newest first. |
 
 `TradeInput` / `TradeRecord` use `serde(rename_all = "camelCase")`, matching the
-frontend `Trade` type (`id`, `symbol`, `side`, `setup`, `status`, `date`,
-`entryTime`, `exitTime`, `entryPrice`, `exitPrice`, `size`, `fees`,
+frontend `Trade` type (`id`, `workspaceId`, `symbol`, `side`, `setup`, `status`,
+`date`, `entryTime`, `exitTime`, `entryPrice`, `exitPrice`, `size`, `fees`,
 `stopLoss?`, `takeProfit?`, `account`, `notes?`).
 
 ## Schema
@@ -25,6 +27,7 @@ frontend `Trade` type (`id`, `symbol`, `side`, `setup`, `status`, `date`,
 ```sql
 CREATE TABLE IF NOT EXISTS trades (
     id TEXT PRIMARY KEY,
+    workspace_id TEXT NOT NULL DEFAULT 'ws-personal',
     symbol TEXT NOT NULL,
     side TEXT NOT NULL,
     setup TEXT NOT NULL,
@@ -43,12 +46,19 @@ CREATE TABLE IF NOT EXISTS trades (
 );
 ```
 
+`ensure_schema` creates the table and adds `workspace_id` to databases created
+before workspace scoping existed (existing rows get `ws-personal`). It runs on
+startup and before each command, so upgrades are automatic.
+
 ## Frontend bridge
 
-- `src/lib/state/trades.svelte.ts` wraps `invoke("list_trades")` /
-  `invoke("save_trade", { trade })`.
+- `src/lib/state/trades.svelte.ts` wraps `invoke("list_trades")`,
+  `invoke("save_trade", { trade })`, `invoke("update_trade", { trade })` and
+  `invoke("delete_trade", { id })`.
 - In plain-browser mode (no Tauri backend) `invoke` throws; the app falls back
   to `localStorage` (key `tj-trades`) and in-memory state.
+- Workspaces, accounts, the active workspace, settings and the profile persist
+  to `localStorage`; only trades live in SQLite.
 - `@tauri-apps/api` is used for `invoke`; `@tauri-apps/plugin-opener` is
   installed (opener permission granted in `capabilities/default.json`).
 

@@ -1,15 +1,17 @@
 <script lang="ts">
   import { tradesForDate, pnlFor } from "$lib/data/trades";
-  import { tradeState } from "$lib/state/trades.svelte";
+  import { tradesForWorkspace } from "$lib/state/trades.svelte";
+  import { workspaceState } from "$lib/state/workspaces.svelte";
   import { ui } from "$lib/state/ui.svelte";
   import { formatSignedCurrency } from "$lib/utils/format";
-  import type { Trade } from "$lib/types";
+  import { monthParts, todayIso } from "$lib/utils/date";
 
-  let list = $derived(tradeState.trades);
+  let list = $derived(tradesForWorkspace(workspaceState.selectedId));
 
-  let viewYear = $state(2026);
-  let viewMonth = $state(11); // November
-  let selectedIso = $state("2026-11-23");
+  const initialMonth = monthParts(todayIso());
+  let viewYear = $state(initialMonth.year);
+  let viewMonth = $state(initialMonth.month);
+  let selectedIso = $state(todayIso());
 
   let monthName = $derived(new Date(viewYear, viewMonth - 1, 1).toLocaleString("en-US", { month: "long" }));
   let monthKey = $derived(String(viewMonth).padStart(2, "0"));

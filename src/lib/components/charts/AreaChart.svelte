@@ -54,6 +54,7 @@
   ]);
 
   let xTicks = $derived.by(() => {
+    if (data.length === 0) return [];
     const count = Math.min(4, data.length);
     const step = Math.max(1, Math.floor((data.length - 1) / (count - 1 || 1)));
     const idx: number[] = [];
@@ -89,5 +90,9 @@
 
   {#if last}
     <circle cx={last.x} cy={last.y} r="3.5" fill={lineColor} />
+  {/if}
+
+  {#if data.length === 0}
+    <text x={W / 2} y={H / 2} text-anchor="middle" font-size="12" fill="#9CA3AF">No closed trades in this range</text>
   {/if}
 </svg>

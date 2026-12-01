@@ -36,7 +36,7 @@
       id: "export-journal",
       title: "Can I export my journal?",
       category: "Trade journaling",
-      body: "Exporting your journal (CSV) is coming soon. Until then your trades are stored locally in your SQLite database.",
+      body: "Open the Trade journal and use Export to download the currently filtered trades as a CSV file. Your trades are stored locally in your SQLite database.",
     },
     {
       id: "win-rate",

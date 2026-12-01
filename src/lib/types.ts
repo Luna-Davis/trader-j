@@ -4,6 +4,8 @@ export type TradeStatus = "Open" | "Closed";
 
 export interface Trade {
   id: string;
+  /** Workspace this trade belongs to. */
+  workspaceId: string;
   symbol: string;
   side: Side;
   setup: string;
@@ -34,13 +36,12 @@ export interface CumulativePoint {
 export interface Workspace {
   id: string;
   name: string;
-  active?: boolean;
-  accounts: number;
-  trades: number;
 }
 
 export interface Account {
   id: string;
+  /** Workspace this account belongs to. */
+  workspaceId: string;
   name: string;
   broker: string;
   balance: number;

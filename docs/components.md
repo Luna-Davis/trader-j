@@ -8,14 +8,15 @@ Reusable UI pieces live in `src/lib/components/`.
   nav (Overview / Trade journal / Analytics / Calendar), promo card, Settings and
   Help center.
 - `TopBar.svelte` — breadcrumb (`Workspace / <page>`), functional trade search,
-  date-range filter button, Log trade button, profile button (shows username on
-  click).
-- `WorkspaceSwitcher.svelte` — workspace dropdown (popover); select, manage,
-  create.
+  date-range filter button (current-date defaults), Log trade button (opens
+  create mode), profile button (shows username on click).
+- `WorkspaceSwitcher.svelte` — workspace dropdown (popover); selecting a
+  workspace changes the data scope, manage/create open the Workspaces screen.
 - `ProfileSetupModal.svelte` — first-load profile prompt (username + trader type).
-- `LogTradeModal.svelte` — full trade entry form; persists to SQLite.
-- `DateRangePicker.svelte`, `MonthCalendar.svelte` — preset + dual-calendar range
-  picker.
+- `LogTradeModal.svelte` — full trade entry form; creates a trade in the active
+  workspace or edits the one passed in (`editing` prop), persists to SQLite.
+- `DateRangePicker.svelte`, `MonthCalendar.svelte` — preset + linked dual-calendar
+  range picker anchored on the current month.
 
 ## UI primitives
 

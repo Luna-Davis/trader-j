@@ -19,18 +19,27 @@ Implements the design spec in `Design/` (source image: `Design/UI-design.png`).
 
 - The shell (sidebar + top bar) is shared; only the active nav item, breadcrumb
   and content change.
+- **Workspaces scope data.** The selected workspace (sidebar switcher or
+  Workspaces screen) filters trades in Overview, Trade journal, Analytics and
+  Calendar, and scopes the accounts shown/added on the Workspaces screen.
+  Workspaces, accounts and the selection survive restarts (localStorage).
 - The log-trade modal is rendered from the top bar button via the shared UI
-  store; saving a trade persists it to SQLite and updates Overview, Trade
-  journal, Analytics and Calendar.
+  store; saving a trade persists it to SQLite in the active workspace and
+  updates Overview, Trade journal, Analytics and Calendar.
+- **Trade journal actions:** rows can be edited (reopens the modal in edit mode,
+  backed by `update_trade`) or deleted (confirmation, backed by
+  `delete_trade`). The toolbar filters by status/side/setup/account, toggles
+  column visibility, exports the filtered rows to CSV, and paginates the table.
 - The date-range picker popover hangs off the top bar's date-range control; it
   is a **systemwide filter** (`ui.range`) applied to Overview, Trade journal
   and Analytics. Overview quick chips (1W / 1M / 3M / All) drive the same range.
+  All defaults are derived from the local current date.
 - The workspace switcher popover hangs off the sidebar's workspace button;
-  selection + "Manage workspaces" + "Create workspace" go to the Workspaces
-  screen / update `workspaceState`. Sidebar "See how it works" opens Help.
+  selection changes the data scope in place, while "Manage workspaces" and
+  "Create workspace" open the Workspaces screen.
 - **Profile setup** (first load): username + trader type; saved as the profile.
 - **Settings**: Profile (incl. systemwide base currency + timezone), Notifications,
-  Integrations (coming soon), Appearance (systemwide accent colour). Trading
-  preferences, Billing and Security are removed.
+  Integrations (coming soon), Appearance (systemwide accent colour). Settings
+  persist across restarts.
 - **Help center**: working search, category filters, expandable articles,
   contact support, and feedback.
