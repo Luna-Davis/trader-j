@@ -13,6 +13,7 @@
   import { ui } from "$lib/state/ui.svelte";
   import { loadTrades } from "$lib/state/trades.svelte";
   import { loadNotifications } from "$lib/state/notifications.svelte";
+  import { checkForUpdates, installUpdate } from "$lib/state/updates.svelte";
   import { profileSet, initProfile } from "$lib/state/profile.svelte";
   import ProfileSetupModal from "$lib/components/ProfileSetupModal.svelte";
 
@@ -20,6 +21,10 @@
     initProfile();
     void loadTrades();
     void loadNotifications();
+    void checkForUpdates().then(async (update) => {
+      if (!update) return;
+      await installUpdate(update);
+    });
   });
 </script>
 

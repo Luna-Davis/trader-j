@@ -365,6 +365,7 @@ fn list_trades(state: tauri::State<'_, AppState>) -> Result<Vec<TradeRecord>, St
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
             let mut dir = app
                 .path()

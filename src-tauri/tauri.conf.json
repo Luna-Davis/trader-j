@@ -9,6 +9,13 @@
     "beforeBuildCommand": "bun run build",
     "frontendDist": "../build"
   },
+  "plugins": {
+    "updater": {
+      "endpoints": [
+        "https://github.com/Luna-Davis/trader-j/releases/latest/download/latest.json"
+      ]
+    }
+  },
   "app": {
     "windows": [
       {
@@ -24,6 +31,7 @@
   "bundle": {
     "active": true,
     "targets": "all",
+    "createUpdaterArtifacts": true,
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
