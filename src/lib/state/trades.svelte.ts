@@ -1,6 +1,8 @@
 import { invoke } from "@tauri-apps/api/core";
 import type { Trade } from "../types";
 import { DEFAULT_WORKSPACE_ID } from "../constants";
+import { shiftDays } from "../utils/date";
+import { inferContractSize } from "../utils/instruments";
 
 const LS_KEY = "tj-trades";
 
@@ -12,8 +14,35 @@ const LS_KEY = "tj-trades";
 export const tradeState = $state<{ trades: Trade[] }>({ trades: [] });
 
 /** Trades created before workspace scoping existed belong to the default workspace. */
+function positive(value: number | undefined): number | undefined {
+  return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : undefined;
+}
+
+/**
+ * Fill in fields introduced after a trade was saved: workspace scoping, the
+ * close date (legacy rows only had one date) and the instrument multiplier
+ * that turns a price move into account-currency P&L.
+ */
 function normalize(t: Trade): Trade {
-  return { ...t, workspaceId: t.workspaceId || DEFAULT_WORKSPACE_ID };
+  // Contract size is a property of the symbol. FX rate is left unset unless
+  // explicitly overridden, so P&L re-derives it from the current base currency.
+  const contractSize = positive(t.contractSize) ?? inferContractSize(t.symbol);
+  const fxRate = positive(t.fxRate);
+
+  // A close time earlier than the open time means the trade ran overnight.
+  // Roll the close date forward, even if a same-day exit date was supplied.
+  let exitDate = t.exitDate || t.date;
+  if (t.exitTime < t.entryTime && exitDate === t.date) {
+    exitDate = shiftDays(t.date, 1);
+  }
+
+  return {
+    ...t,
+    workspaceId: t.workspaceId || DEFAULT_WORKSPACE_ID,
+    exitDate,
+    contractSize,
+    fxRate,
+  };
 }
 
 function readLocal(): Trade[] {

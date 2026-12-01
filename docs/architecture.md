@@ -65,6 +65,12 @@ src/
 - Pure helpers in `src/lib/data/trades.ts` compute derived stats from a given
   trade list (net P&L, win rate, profit factor, cumulative series, per-setup /
   per-weekday breakdowns, range filtering) so the UI is internally consistent.
+- **P&L math** (`pnlFor`): `(exit − entry) × size × contractSize × fxRate ×
+  direction − fees`. `contractSize` is the units in one size unit (100,000 for
+  FX lots, 100 for gold) and `fxRate` converts the pair's quote currency into
+  the base currency at the close. Both are inferred per symbol by
+  `src/lib/utils/instruments.ts` and can be overridden per trade, so a 1-lot
+  USDJPY move of 0.247 shows ≈$154.54 net, not $0.19.
 - Formatting helpers in `src/lib/utils/format.ts`; currency output uses the
   systemwide **base currency** from `settingsState`. Settings and the workspace
   list/selection persist to `localStorage`; date defaults come from

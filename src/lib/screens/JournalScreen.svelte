@@ -99,9 +99,14 @@
   }
 
   function duration(t: Trade): string {
-    const [eh, em] = t.entryTime.split(":").map(Number);
-    const [xh, xm] = t.exitTime.split(":").map(Number);
-    const mins = xh * 60 + xm - (eh * 60 + em);
+    const [ey, em, ed] = t.date.split("-").map(Number);
+    const [xy, xm, xd] = (t.exitDate ?? t.date).split("-").map(Number);
+    const [eh, emin] = t.entryTime.split(":").map(Number);
+    const [xh, xmin] = t.exitTime.split(":").map(Number);
+    const start = Date.UTC(ey, em - 1, ed, eh, emin);
+    const end = Date.UTC(xy, xm - 1, xd, xh, xmin);
+    const mins = Math.round((end - start) / 60_000);
+    if (mins < 0) return "—";
     if (mins < 60) return `${mins}m`;
     const h = Math.floor(mins / 60);
     return mins % 60 === 0 ? `${h}h` : `${h}h ${mins % 60}m`;
@@ -127,6 +132,7 @@
       "id",
       "symbol",
       "date",
+      "exitDate",
       "side",
       "status",
       "size",
@@ -144,6 +150,7 @@
       t.id,
       t.symbol,
       t.date,
+      t.exitDate ?? t.date,
       t.side,
       t.status,
       t.size,

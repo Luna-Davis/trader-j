@@ -1,7 +1,10 @@
 <script lang="ts">
   import { saveTrade, updateTrade } from "$lib/state/trades.svelte";
+  import { settingsState } from "$lib/state/settings.svelte";
   import { accountsForWorkspace, workspaceState } from "$lib/state/workspaces.svelte";
   import { todayIso } from "$lib/utils/date";
+  import { formatCurrency } from "$lib/utils/format";
+  import { inferContractSize, inferFxRate, instrumentPair } from "$lib/utils/instruments";
   import type { Side, Trade } from "$lib/types";
 
   interface Props {
@@ -25,9 +28,19 @@
   let fees = $state(1.2);
   let stopLoss = $state(1.081);
   let takeProfit = $state(1.095);
+  // Optional overrides. 0 means "use the inferred value for this symbol".
+  let contractSizeOverride = $state(0);
+  let fxRateOverride = $state(0);
   let setup = $state("Breakout");
   let account = $state("");
   let notes = $state("");
+
+  const pair = $derived(instrumentPair(symbol));
+  const inferredContractSize = $derived(inferContractSize(symbol));
+  const inferredFxRate = $derived(inferFxRate(symbol, exitPrice, settingsState.baseCurrency));
+  const contractSize = $derived(contractSizeOverride > 0 ? contractSizeOverride : inferredContractSize);
+  const fxRate = $derived(fxRateOverride > 0 ? fxRateOverride : inferredFxRate);
+  const dir = $derived(side === "Long" ? 1 : -1);
 
   let targetWorkspaceId = $derived(editing?.workspaceId ?? workspaceState.selectedId);
 
@@ -38,7 +51,7 @@
     symbol = trade.symbol;
     side = trade.side;
     entryDate = trade.date;
-    exitDate = trade.date;
+    exitDate = trade.exitDate ?? trade.date;
     entryTime = trade.entryTime;
     exitTime = trade.exitTime;
     entryPrice = trade.entryPrice;
@@ -47,6 +60,17 @@
     fees = trade.fees;
     stopLoss = trade.stopLoss ?? 0;
     takeProfit = trade.takeProfit ?? 0;
+    // Only keep an override when it differs from the inferred value, so the
+    // form continues to follow the symbol/price for normal trades.
+    contractSizeOverride =
+      trade.contractSize && Math.abs(trade.contractSize - inferContractSize(trade.symbol)) > 1e-9
+        ? trade.contractSize
+        : 0;
+    fxRateOverride =
+      trade.fxRate &&
+      Math.abs(trade.fxRate - inferFxRate(trade.symbol, trade.exitPrice, settingsState.baseCurrency)) > 1e-9
+        ? trade.fxRate
+        : 0;
     setup = trade.setup;
     account = trade.account;
     notes = trade.notes ?? "";
@@ -60,9 +84,19 @@
 
   const setups = ["Breakout", "Trend pull", "Pullback", "Fade", "Reversal", "Gap and go"];
 
-  let grossPnl = $derived((exitPrice - entryPrice) * size * (side === "Long" ? 1 : -1) - fees);
-  let risk = $derived(Math.abs(entryPrice - stopLoss) * size);
-  let rMultiple = $derived(risk > 0 ? ((exitPrice - entryPrice) * size * (side === "Long" ? 1 : -1)) / risk : 0);
+  let grossPnl = $derived((exitPrice - entryPrice) * size * contractSize * fxRate * dir - fees);
+  let risk = $derived(
+    stopLoss > 0 ? Math.abs(entryPrice - stopLoss) * size * contractSize * fxRate : 0,
+  );
+  let rMultiple = $derived(risk > 0 ? ((exitPrice - entryPrice) * size * contractSize * fxRate * dir) / risk : 0);
+  let currencyNote = $derived.by(() => {
+    const base = settingsState.baseCurrency;
+    if (!pair || pair.quote === base) return `Price P&L is already in ${base}.`;
+    if (pair.base === base) {
+      return `Price P&L is in ${pair.quote}; converted to ${base} at ${fxRate.toPrecision(6)}.`;
+    }
+    return `Cross pair (${pair.pair}): set the FX rate to convert ${pair.quote} to ${base}.`;
+  });
 
   let accountOptions = $derived.by(() => {
     const names = accountsForWorkspace(targetWorkspaceId).map((a) => a.name);
@@ -80,12 +114,16 @@
       setup,
       status: editing?.status ?? "Closed",
       date: entryDate,
+      exitDate: exitDate || entryDate,
       entryTime,
       exitTime,
       entryPrice,
       exitPrice,
       size,
       fees,
+      // Persist only explicit overrides; P&L derives the rest from the symbol.
+      contractSize: contractSizeOverride > 0 ? contractSizeOverride : undefined,
+      fxRate: fxRateOverride > 0 ? fxRateOverride : undefined,
       stopLoss: stopLoss > 0 ? stopLoss : undefined,
       takeProfit: takeProfit > 0 ? takeProfit : undefined,
       account: account || "Unassigned",
@@ -165,9 +203,37 @@
           <input type="number" step="any" class="h-9 w-full rounded-md border border-[#E5E7EB] px-2.5 text-[12px] outline-none focus:border-[var(--tj-accent)] focus:ring-2 focus:ring-[var(--tj-accent)]/20" bind:value={size} />
         </label>
         <label class="block">
-          <span class="mb-1 block text-[11px] font-medium text-gray-600">Fees</span>
+          <span class="mb-1 block text-[11px] font-medium text-gray-600">Fees ({settingsState.baseCurrency})</span>
           <input type="number" step="any" class="h-9 w-full rounded-md border border-[#E5E7EB] px-2.5 text-[12px] outline-none focus:border-[var(--tj-accent)] focus:ring-2 focus:ring-[var(--tj-accent)]/20" bind:value={fees} />
         </label>
+
+        <label class="block">
+          <span class="mb-1 block text-[11px] font-medium text-gray-600">
+            Contract size <span class="font-normal text-gray-400">(units per lot)</span>
+          </span>
+          <input
+            type="number"
+            step="any"
+            class="h-9 w-full rounded-md border border-[#E5E7EB] px-2.5 text-[12px] outline-none focus:border-[var(--tj-accent)] focus:ring-2 focus:ring-[var(--tj-accent)]/20"
+            placeholder={String(inferredContractSize)}
+            value={contractSizeOverride > 0 ? contractSizeOverride : ""}
+            oninput={(e) => (contractSizeOverride = Number(e.currentTarget.value) || 0)}
+          />
+        </label>
+        <label class="block">
+          <span class="mb-1 block text-[11px] font-medium text-gray-600">
+            FX rate <span class="font-normal text-gray-400">(quote → {settingsState.baseCurrency})</span>
+          </span>
+          <input
+            type="number"
+            step="any"
+            class="h-9 w-full rounded-md border border-[#E5E7EB] px-2.5 text-[12px] outline-none focus:border-[var(--tj-accent)] focus:ring-2 focus:ring-[var(--tj-accent)]/20"
+            placeholder={inferredFxRate.toPrecision(6)}
+            value={fxRateOverride > 0 ? fxRateOverride : ""}
+            oninput={(e) => (fxRateOverride = Number(e.currentTarget.value) || 0)}
+          />
+        </label>
+        <p class="col-span-2 -mt-2 text-[10px] text-gray-400">{currencyNote}</p>
 
         <label class="block">
           <span class="mb-1 block text-[11px] font-medium text-gray-600">Stop loss</span>
@@ -220,9 +286,11 @@
     <div class="mx-6 mb-2 flex items-center justify-between rounded-lg bg-[#DCFCE7] px-4 py-3">
       <div>
         <p class="text-[10px] font-medium uppercase tracking-wide text-[#15803D]">Result</p>
-        <p class="text-[11px] text-[#14532D]">Risk {risk.toFixed(2)} · R {rMultiple.toFixed(2)}</p>
+        <p class="text-[11px] text-[#14532D]">Risk {formatCurrency(risk)} · R {rMultiple.toFixed(2)}</p>
       </div>
-      <p class="text-[20px] font-bold text-[var(--tj-accent)]">{grossPnl >= 0 ? "+" : "−"}${Math.abs(Math.round(grossPnl * 100) / 100).toLocaleString()}</p>
+      <p class="text-[20px] font-bold text-[var(--tj-accent)]">
+        {grossPnl >= 0 ? "+" : "−"}{formatCurrency(Math.abs(grossPnl))}
+      </p>
     </div>
 
     <!-- Footer -->

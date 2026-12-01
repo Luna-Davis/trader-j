@@ -12,6 +12,8 @@ export interface Trade {
   status: TradeStatus;
   /** ISO date, e.g. "2026-11-03" */
   date: string;
+  /** ISO date the trade was closed; may be the next day for overnight trades. */
+  exitDate?: string;
   /** 24h "HH:mm" */
   entryTime: string;
   /** 24h "HH:mm" */
@@ -20,6 +22,10 @@ export interface Trade {
   exitPrice: number;
   size: number;
   fees: number;
+  /** Units per size unit (1 lot = 100,000 for FX, 100 for gold). */
+  contractSize?: number;
+  /** Quote-currency to base-currency conversion at close. */
+  fxRate?: number;
   stopLoss?: number;
   takeProfit?: number;
   account: string;

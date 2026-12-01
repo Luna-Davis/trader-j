@@ -1,4 +1,6 @@
 import type { CumulativePoint, Trade } from "../types";
+import { settingsState } from "../state/settings.svelte";
+import { inferContractSize, inferFxRate } from "../utils/instruments";
 
 /* ------------------------------------------------------------------ */
 /* Derived stats (operate on a given trade list)                       */
@@ -6,7 +8,9 @@ import type { CumulativePoint, Trade } from "../types";
 
 export function pnlFor(t: Trade): number {
   const dir = t.side === "Long" ? 1 : -1;
-  const gross = (t.exitPrice - t.entryPrice) * t.size * dir;
+  const contractSize = t.contractSize ?? inferContractSize(t.symbol);
+  const fxRate = t.fxRate ?? inferFxRate(t.symbol, t.exitPrice, settingsState.baseCurrency);
+  const gross = (t.exitPrice - t.entryPrice) * t.size * contractSize * fxRate * dir;
   return gross - t.fees;
 }
 

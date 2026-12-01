@@ -15,6 +15,8 @@ Reusable UI pieces live in `src/lib/components/`.
 - `ProfileSetupModal.svelte` — first-load profile prompt (username + trader type).
 - `LogTradeModal.svelte` — full trade entry form; creates a trade in the active
   workspace or edits the one passed in (`editing` prop), persists to SQLite.
+  Infers the instrument's contract size and quote→base FX rate per symbol
+  (both overridable) and previews net P&L in the base currency.
 - `DateRangePicker.svelte`, `MonthCalendar.svelte` — preset + linked dual-calendar
   range picker anchored on the current month.
 

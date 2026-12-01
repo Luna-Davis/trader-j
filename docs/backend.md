@@ -19,8 +19,10 @@
 
 `TradeInput` / `TradeRecord` use `serde(rename_all = "camelCase")`, matching the
 frontend `Trade` type (`id`, `workspaceId`, `symbol`, `side`, `setup`, `status`,
-`date`, `entryTime`, `exitTime`, `entryPrice`, `exitPrice`, `size`, `fees`,
-`stopLoss?`, `takeProfit?`, `account`, `notes?`).
+`date`, `exitDate?`, `entryTime`, `exitTime`, `entryPrice`, `exitPrice`, `size`,
+`fees`, `contractSize?`, `fxRate?`, `stopLoss?`, `takeProfit?`, `account`,
+`notes?`). `contractSize` and `fxRate` store the multipliers used to turn a
+price move into account-currency P&L (see below).
 
 ## Schema
 
@@ -33,12 +35,15 @@ CREATE TABLE IF NOT EXISTS trades (
     setup TEXT NOT NULL,
     status TEXT NOT NULL,
     date TEXT NOT NULL,
+    exit_date TEXT,
     entry_time TEXT NOT NULL,
     exit_time TEXT NOT NULL,
     entry_price REAL NOT NULL,
     exit_price REAL NOT NULL,
     size REAL NOT NULL,
     fees REAL NOT NULL,
+    contract_size REAL,
+    fx_rate REAL,
     stop_loss REAL,
     take_profit REAL,
     account TEXT NOT NULL,
@@ -46,9 +51,10 @@ CREATE TABLE IF NOT EXISTS trades (
 );
 ```
 
-`ensure_schema` creates the table and adds `workspace_id` to databases created
-before workspace scoping existed (existing rows get `ws-personal`). It runs on
-startup and before each command, so upgrades are automatic.
+`ensure_schema` creates the table and additively migrates databases created by
+older releases: `workspace_id` (existing rows get `ws-personal`), `exit_date`,
+`contract_size` and `fx_rate`. It runs on startup and before each command, so
+upgrades are automatic.
 
 ## Frontend bridge
 
