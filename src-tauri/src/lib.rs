@@ -40,6 +40,13 @@ const SCHEMA: &str = "CREATE TABLE IF NOT EXISTS trades (
     notes TEXT
 )";
 
+const NOTIFICATIONS_SCHEMA: &str = "CREATE TABLE IF NOT EXISTS notifications (
+    id TEXT PRIMARY KEY,
+    key TEXT NOT NULL UNIQUE,
+    enabled INTEGER NOT NULL DEFAULT 1,
+    updated_at TEXT NOT NULL
+)";
+
 const UPSERT_TRADE: &str = "INSERT INTO trades (id, workspace_id, symbol, side, setup, status, date, exit_date, entry_time, exit_time, entry_price, exit_price, size, fees, contract_size, fx_rate, conversion_pair, conversion_price, swap, commission, initial_stop_loss, ticket, session, stop_loss, take_profit, account, notes) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20,?21,?22,?23,?24,?25,?26,?27)
      ON CONFLICT(id) DO UPDATE SET workspace_id=excluded.workspace_id, symbol=excluded.symbol, side=excluded.side, setup=excluded.setup, status=excluded.status, date=excluded.date, exit_date=excluded.exit_date, entry_time=excluded.entry_time, exit_time=excluded.exit_time, entry_price=excluded.entry_price, exit_price=excluded.exit_price, size=excluded.size, fees=excluded.fees, contract_size=excluded.contract_size, fx_rate=excluded.fx_rate, conversion_pair=excluded.conversion_pair, conversion_price=excluded.conversion_price, swap=excluded.swap, commission=excluded.commission, initial_stop_loss=excluded.initial_stop_loss, ticket=excluded.ticket, session=excluded.session, stop_loss=excluded.stop_loss, take_profit=excluded.take_profit, account=excluded.account, notes=excluded.notes";
 
@@ -120,6 +127,24 @@ pub struct TradeRecord {
     pub notes: Option<String>,
 }
 
+#[derive(Debug, Serialize, serde::Deserialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct NotificationInput {
+    pub id: String,
+    pub key: String,
+    pub enabled: bool,
+    pub updated_at: String,
+}
+
+#[derive(Debug, Serialize, serde::Deserialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct NotificationRecord {
+    pub id: String,
+    pub key: String,
+    pub enabled: bool,
+    pub updated_at: String,
+}
+
 /// Create the trades table and add columns introduced after the first
 /// release. Safe to call repeatedly.
 fn ensure_schema(conn: &Connection) -> Result<(), String> {
@@ -159,6 +184,20 @@ fn ensure_schema(conn: &Connection) -> Result<(), String> {
         }
     }
 
+    conn.execute(NOTIFICATIONS_SCHEMA, []).map_err(|e| e.to_string())?;
+
+    Ok(())
+}
+
+const NOTIFICATION_UPSERT: &str = "INSERT INTO notifications (id, key, enabled, updated_at) VALUES (?1,?2,?3,?4)
+     ON CONFLICT(id) DO UPDATE SET key=excluded.key, enabled=excluded.enabled, updated_at=excluded.updated_at";
+
+fn upsert_notification(conn: &Connection, notification: &NotificationInput) -> Result<(), String> {
+    conn.execute(
+        NOTIFICATION_UPSERT,
+        params![&notification.id, &notification.key, notification.enabled as i64, &notification.updated_at],
+    )
+    .map_err(|e| e.to_string())?;
     Ok(())
 }
 
@@ -235,6 +274,45 @@ fn delete_trade(state: tauri::State<'_, AppState>, id: String) -> Result<(), Str
 }
 
 #[tauri::command]
+fn save_notification(state: tauri::State<'_, AppState>, notification: NotificationInput) -> Result<String, String> {
+    let conn = state.db.lock().map_err(|e| e.to_string())?;
+    ensure_schema(&conn)?;
+    upsert_notification(&conn, &notification)?;
+    Ok(notification.id.clone())
+}
+
+#[tauri::command]
+fn update_notification(state: tauri::State<'_, AppState>, notification: NotificationInput) -> Result<(), String> {
+    let conn = state.db.lock().map_err(|e| e.to_string())?;
+    ensure_schema(&conn)?;
+    upsert_notification(&conn, &notification)
+}
+
+#[tauri::command]
+fn list_notifications(state: tauri::State<'_, AppState>) -> Result<Vec<NotificationRecord>, String> {
+    let conn = state.db.lock().map_err(|e| e.to_string())?;
+    ensure_schema(&conn)?;
+    let mut stmt = conn
+        .prepare("SELECT id, key, enabled, updated_at FROM notifications ORDER BY key")
+        .map_err(|e| e.to_string())?;
+    let rows = stmt
+        .query_map([], |row| {
+            Ok(NotificationRecord {
+                id: row.get(0)?,
+                key: row.get(1)?,
+                enabled: row.get::<_, i64>(2)? != 0,
+                updated_at: row.get(3)?,
+            })
+        })
+        .map_err(|e| e.to_string())?;
+    let mut out = Vec::new();
+    for row in rows {
+        out.push(row.map_err(|e| e.to_string())?);
+    }
+    Ok(out)
+}
+
+#[tauri::command]
 fn list_trades(state: tauri::State<'_, AppState>) -> Result<Vec<TradeRecord>, String> {
     let conn = state.db.lock().map_err(|e| e.to_string())?;
     ensure_schema(&conn)?;
@@ -307,7 +385,10 @@ pub fn run() {
             save_trade,
             update_trade,
             delete_trade,
-            list_trades
+            list_trades,
+            save_notification,
+            update_notification,
+            list_notifications
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

@@ -1,9 +1,10 @@
 <script lang="ts">
   import Card from "$lib/components/ui/Card.svelte";
   import { settingsState } from "$lib/state/settings.svelte";
+  import { notificationsState, updateNotification } from "$lib/state/notifications.svelte";
   import { profileState, updateProfile } from "$lib/state/profile.svelte";
 
-  const navItems = ["Profile", "Appearance"];
+  const navItems = ["Profile", "Notifications", "Appearance"];
 
   let activeNav = $state("Profile");
 
@@ -104,6 +105,38 @@
         <div class="flex justify-end">
           <button type="button" onclick={saveProfile} class="rounded-md bg-[var(--tj-accent)] px-4 py-2 text-[12px] font-semibold text-white hover:bg-[#15803D]">Save changes</button>
         </div>
+      {:else if activeNav === "Notifications"}
+        <Card title="Notifications" subtitle="What you want to hear about.">
+          <div class="divide-y divide-[#F3F4F6]">
+            <div class="flex items-center justify-between gap-3 py-3">
+              <div>
+                <p class="text-[13px] font-medium text-[#111827]">Email alerts</p>
+                <p class="mt-0.5 text-[11px] text-gray-500">Trade and risk summaries by email.</p>
+              </div>
+              <button type="button" role="switch" aria-label="Email alerts" aria-checked={notificationsState.emailAlerts} onclick={() => void updateNotification("email_alerts", !notificationsState.emailAlerts)} class="relative h-5 w-9 shrink-0 rounded-full transition-colors {notificationsState.emailAlerts ? 'bg-[var(--tj-accent)]' : 'bg-[#D1D5DB]'}">
+                <span class="absolute top-0.5 h-4 w-4 rounded-full bg-white transition-all {notificationsState.emailAlerts ? 'left-[18px]' : 'left-0.5'}"></span>
+              </button>
+            </div>
+            <div class="flex items-center justify-between gap-3 py-3">
+              <div>
+                <p class="text-[13px] font-medium text-[#111827]">Trade reminders</p>
+                <p class="mt-0.5 text-[11px] text-gray-500">Prompt to journal after each session.</p>
+              </div>
+              <button type="button" role="switch" aria-label="Trade reminders" aria-checked={notificationsState.tradeReminders} onclick={() => void updateNotification("trade_reminders", !notificationsState.tradeReminders)} class="relative h-5 w-9 shrink-0 rounded-full transition-colors {notificationsState.tradeReminders ? 'bg-[var(--tj-accent)]' : 'bg-[#D1D5DB]'}">
+                <span class="absolute top-0.5 h-4 w-4 rounded-full bg-white transition-all {notificationsState.tradeReminders ? 'left-[18px]' : 'left-0.5'}"></span>
+              </button>
+            </div>
+            <div class="flex items-center justify-between gap-3 py-3">
+              <div>
+                <p class="text-[13px] font-medium text-[#111827]">Weekly summary</p>
+                <p class="mt-0.5 text-[11px] text-gray-500">A digest of your weekly P&amp;L.</p>
+              </div>
+              <button type="button" role="switch" aria-label="Weekly summary" aria-checked={notificationsState.weeklySummary} onclick={() => void updateNotification("weekly_summary", !notificationsState.weeklySummary)} class="relative h-5 w-9 shrink-0 rounded-full transition-colors {notificationsState.weeklySummary ? 'bg-[var(--tj-accent)]' : 'bg-[#D1D5DB]'}">
+                <span class="absolute top-0.5 h-4 w-4 rounded-full bg-white transition-all {notificationsState.weeklySummary ? 'left-[18px]' : 'left-0.5'}"></span>
+              </button>
+            </div>
+          </div>
+        </Card>
       {:else if activeNav === "Appearance"}
         <Card title="Appearance" subtitle="Accent colour applied systemwide. Changes take effect immediately.">
           <div class="flex flex-col gap-5">

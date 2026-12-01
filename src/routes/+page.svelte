@@ -12,12 +12,14 @@
   import WorkspacesScreen from "$lib/screens/WorkspacesScreen.svelte";
   import { ui } from "$lib/state/ui.svelte";
   import { loadTrades } from "$lib/state/trades.svelte";
+  import { loadNotifications } from "$lib/state/notifications.svelte";
   import { profileSet, initProfile } from "$lib/state/profile.svelte";
   import ProfileSetupModal from "$lib/components/ProfileSetupModal.svelte";
 
   onMount(() => {
     initProfile();
     void loadTrades();
+    void loadNotifications();
   });
 </script>
 
