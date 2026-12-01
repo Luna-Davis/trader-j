@@ -2,13 +2,17 @@
   import MonthCalendar from "./MonthCalendar.svelte";
 
   interface Props {
+    draft: { start: string; end: string };
+    onChange: (value: { start: string; end: string }) => void;
     onClose: () => void;
     onApply: (start: string, end: string) => void;
   }
 
-  let { onClose, onApply }: Props = $props();
+  let { draft, onChange, onClose, onApply }: Props = $props();
 
-  const TODAY = "2026-11-23";
+  const DEFAULT_START = "2026-11-01";
+  const DEFAULT_END = "2026-11-23";
+  const TODAY = DEFAULT_END;
 
   interface Preset {
     id: string;
@@ -17,17 +21,24 @@
     end: string;
   }
 
+  function shiftDays(iso: string, days: number): string {
+    const d = new Date(`${iso}T12:00:00`);
+    d.setDate(d.getDate() + days);
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  }
+
   const presets: Preset[] = [
     { id: "today", label: "Today", start: TODAY, end: TODAY },
-    { id: "yesterday", label: "Yesterday", start: "2026-11-22", end: "2026-11-22" },
-    { id: "7d", label: "Last 7 days", start: "2026-11-17", end: TODAY },
-    { id: "30d", label: "Last 30 days", start: "2026-10-25", end: TODAY },
+    { id: "yesterday", label: "Yesterday", start: shiftDays(TODAY, -1), end: TODAY },
+    { id: "7d", label: "Last 7 days", start: shiftDays(TODAY, -6), end: TODAY },
+    { id: "30d", label: "Last 30 days", start: shiftDays(TODAY, -29), end: TODAY },
     { id: "month", label: "This month", start: "2026-11-01", end: "2026-11-30" },
     { id: "last-month", label: "Last month", start: "2026-10-01", end: "2026-10-31" },
   ];
 
-  let start = $state("2026-11-01");
-  let end = $state("2026-11-23");
   let presetId = $state<string | null>("month");
 
   let octYear = $state(2026);
@@ -36,9 +47,8 @@
   let novMonth = $state(11);
 
   function applyPreset(p: Preset): void {
-    start = p.start;
-    end = p.end;
     presetId = p.id;
+    onChange({ start: p.start, end: p.end });
   }
 
   function formatShort(iso: string): string {
@@ -80,7 +90,7 @@
             <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6" /></svg>
           </button>
         </div>
-        <MonthCalendar year={octYear} month={octMonth} rangeStart={start} rangeEnd={end} onSelect={(d) => { start = d; presetId = null; }} />
+        <MonthCalendar year={octYear} month={octMonth} rangeStart={draft.start} rangeEnd={draft.end} onSelect={(d) => onChange({ start: d, end: draft.end })} />
       </div>
       <div class="rounded-xl border border-[#E5E7EB] p-3">
         <div class="flex items-center justify-between">
@@ -89,16 +99,16 @@
             <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6" /></svg>
           </button>
         </div>
-        <MonthCalendar year={novYear} month={novMonth} rangeStart={start} rangeEnd={end} onSelect={(d) => { end = d; presetId = null; }} />
+        <MonthCalendar year={novYear} month={novMonth} rangeStart={draft.start} rangeEnd={draft.end} onSelect={(d) => onChange({ start: draft.start, end: d })} />
       </div>
     </div>
   </div>
 
   <div class="mt-4 flex items-center justify-between border-t border-[#E5E7EB] pt-3">
-    <p class="text-[12px] font-medium text-[#111827]">{formatShort(start)} – {formatShort(end)}</p>
+    <p class="text-[12px] font-medium text-[#111827]">{formatShort(draft.start)} – {formatShort(draft.end)}</p>
     <div class="flex items-center gap-2">
       <button type="button" onclick={onClose} class="rounded-md border border-[#E5E7EB] bg-white px-3 py-1.5 text-[12px] font-medium text-[#374151] hover:bg-gray-50">Cancel</button>
-      <button type="button" onclick={() => onApply(start, end)} class="rounded-md bg-[#16A34A] px-3 py-1.5 text-[12px] font-semibold text-white hover:bg-[#15803D]">Apply</button>
+      <button type="button" onclick={() => onApply(draft.start, draft.end)} class="rounded-md bg-[var(--tj-accent)] px-3 py-1.5 text-[12px] font-semibold text-white hover:bg-[#15803D]">Apply</button>
     </div>
   </div>
 </div>

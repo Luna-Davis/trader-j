@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onMount } from "svelte";
   import Sidebar from "$lib/components/Sidebar.svelte";
   import TopBar from "$lib/components/TopBar.svelte";
   import LogTradeModal from "$lib/components/LogTradeModal.svelte";
@@ -10,6 +11,14 @@
   import HelpScreen from "$lib/screens/HelpScreen.svelte";
   import WorkspacesScreen from "$lib/screens/WorkspacesScreen.svelte";
   import { ui } from "$lib/state/ui.svelte";
+  import { loadTrades } from "$lib/state/trades.svelte";
+  import { profileSet, initProfile } from "$lib/state/profile.svelte";
+  import ProfileSetupModal from "$lib/components/ProfileSetupModal.svelte";
+
+  onMount(() => {
+    initProfile();
+    void loadTrades();
+  });
 </script>
 
 <div class="min-h-screen bg-[#F5F6F8]">
@@ -37,6 +46,10 @@
     </main>
   </div>
 </div>
+
+{#if !profileSet.value}
+  <ProfileSetupModal onDone={() => {}} />
+{/if}
 
 {#if ui.logTradeOpen}
   <LogTradeModal onClose={() => (ui.logTradeOpen = false)} />

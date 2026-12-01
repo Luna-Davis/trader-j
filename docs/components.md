@@ -7,9 +7,13 @@ Reusable UI pieces live in `src/lib/components/`.
 - `Sidebar.svelte` — fixed 190px dark sidebar; logo, workspace switcher,
   nav (Overview / Trade journal / Analytics / Calendar), promo card, Settings and
   Help center.
-- `TopBar.svelte` — breadcrumb (`Workspace / <page>`), search, date-range button,
-  Log trade button, account avatar.
-- `WorkspaceSwitcher.svelte` — workspace dropdown (popover).
+- `TopBar.svelte` — breadcrumb (`Workspace / <page>`), functional trade search,
+  date-range filter button, Log trade button, profile button (shows username on
+  click).
+- `WorkspaceSwitcher.svelte` — workspace dropdown (popover); select, manage,
+  create.
+- `ProfileSetupModal.svelte` — first-load profile prompt (username + trader type).
+- `LogTradeModal.svelte` — full trade entry form; persists to SQLite.
 - `DateRangePicker.svelte`, `MonthCalendar.svelte` — preset + dual-calendar range
   picker.
 
@@ -31,7 +35,9 @@ One component per top-level screen; composed by `src/routes/+page.svelte` via th
 ## Conventions
 
 - Svelte 5 runes (`$state`, `$derived`) — no legacy stores in components.
-- Tailwind utility classes inline; design tokens as hex literals matching the spec
-  (sidebar `#0B1411`, page bg `#F5F6F8`, card border `#E5E7EB`, green `#16A34A`,
-  red `#DC2626`).
+- Tailwind utility classes inline; design tokens matching the spec (sidebar
+  `#0B1411`, page bg `#F5F6F8`, card border `#E5E7EB`, accent green `#16A34A`,
+  loss red `#DC2626`). The accent colour is the systemwide CSS variable
+  `--tj-accent` (used as `bg-[var(--tj-accent)]` etc.), adjustable in Settings →
+  Appearance; base currency flows through `src/lib/utils/format.ts`.
 - Small dense text sizes (10–13px) per design spec.

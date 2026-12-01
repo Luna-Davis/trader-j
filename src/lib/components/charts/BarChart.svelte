@@ -35,9 +35,9 @@
   {#each data as d, i (d.label)}
     {@const h = hFor(d.value)}
     {@const y = d.value >= 0 ? zeroY - h : zeroY}
-    <rect x={PAD.left + i * slot + (slot - barW) / 2} y={y} width={barW} height={Math.abs(h)} rx="3" fill={d.value >= 0 ? "#16A34A" : "#DC2626"} />
+    <rect x={PAD.left + i * slot + (slot - barW) / 2} y={y} width={barW} height={Math.abs(h)} rx="3" fill={d.value >= 0 ? "var(--tj-accent)" : "#DC2626"} />
     <text x={PAD.left + i * slot + slot / 2} y={H - 6} text-anchor="middle" font-size="9" fill="#6B7280">{d.label}</text>
-    <text x={PAD.left + i * slot + slot / 2} y={d.value >= 0 ? y - 4 : y + Math.abs(h) + 10} text-anchor="middle" font-size="9" font-weight="600" fill={d.value >= 0 ? "#16A34A" : "#DC2626"}>
+    <text x={PAD.left + i * slot + slot / 2} y={d.value >= 0 ? y - 4 : y + Math.abs(h) + 10} text-anchor="middle" font-size="9" font-weight="600" fill={d.value >= 0 ? "var(--tj-accent)" : "#DC2626"}>
       {d.value >= 0 ? "+" : "−"}${Math.abs(Math.round(d.value)).toLocaleString()}
     </text>
   {/each}

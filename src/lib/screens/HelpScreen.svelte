@@ -1,19 +1,98 @@
 <script lang="ts">
+  import { openUrl } from "@tauri-apps/plugin-opener";
+
+  function openMailto(subject: string, body: string): void {
+    const url = `mailto:support@traderjournal.app?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    openUrl(url).catch(() => { window.location.href = url; });
+  }
+  interface Article {
+    id: string;
+    title: string;
+    category: string;
+    body: string;
+  }
+
   const categories = [
     { icon: "rocket", title: "Getting started", description: "Set up your first workspace and journal your first trade." },
     { icon: "book", title: "Trade journaling", description: "How to tag setups, add notes and review your tape." },
     { icon: "chart", title: "Analytics & reports", description: "Understand win rate, expectancy and equity curves." },
-    { icon: "user", title: "Account & settings", description: "Manage profiles, billing and integrations." },
+    { icon: "user", title: "Account & settings", description: "Manage profiles, appearance and integrations." },
   ];
 
-  const articles = [
-    "How do I tag a trade setup?",
-    "Where do I find my profit factor?",
-    "Can I export my journal?",
-    "How is the win rate calculated?",
-    "Connecting a broker account",
-    "Interpreting the calendar heatmap",
+  const articles: Article[] = [
+    {
+      id: "tag-setup",
+      title: "How do I tag a trade setup?",
+      category: "Trade journaling",
+      body: "When logging a trade, pick a setup type (Breakout, Trend pull, Pullback, Fade, Reversal, Gap and go). Analytics groups your P&L by setup so you can see which setups perform best.",
+    },
+    {
+      id: "profit-factor",
+      title: "Where do I find my profit factor?",
+      category: "Analytics & reports",
+      body: "Profit factor appears on the Trading overview KPI card. It is gross wins divided by gross losses across your closed trades in the selected range.",
+    },
+    {
+      id: "export-journal",
+      title: "Can I export my journal?",
+      category: "Trade journaling",
+      body: "Exporting your journal (CSV) is coming soon. Until then your trades are stored locally in your SQLite database.",
+    },
+    {
+      id: "win-rate",
+      title: "How is the win rate calculated?",
+      category: "Analytics & reports",
+      body: "Win rate is the number of winning closed trades divided by total closed trades in the selected date range. Open trades are excluded.",
+    },
+    {
+      id: "connect-broker",
+      title: "Connecting a broker account",
+      category: "Account & settings",
+      body: "Broker integrations are coming soon (see Settings -> Integrations). For now you add trades manually with the Log trade button.",
+    },
+    {
+      id: "calendar-heatmap",
+      title: "Interpreting the calendar heatmap",
+      category: "Analytics & reports",
+      body: "On the Calendar, each day is shaded by realised P&L. Green days are profitable, red days are losing. Select a day to see its trades.",
+    },
+    {
+      id: "first-trade",
+      title: "Log your first trade",
+      category: "Getting started",
+      body: "Click \"Log trade\" in the top bar. Fill in symbol, side, prices, size and fees; we compute risk, R-multiple and P&L. Saved trades appear in your journal, overview, analytics and calendar.",
+    },
+    {
+      id: "workspaces",
+      title: "How do workspaces work?",
+      category: "Getting started",
+      body: "A workspace keeps a separate set of trades. Use the workspace switcher in the sidebar; manage workspaces on the Workspaces screen.",
+    },
   ];
+
+  let query = $state("");
+  let activeCategory = $state<string | null>(null);
+  let openArticleId = $state<string | null>(null);
+
+  let contactOpen = $state(false);
+  let contactSent = $state(false);
+  let feedbackOpen = $state(false);
+  let feedbackSent = $state(false);
+  let feedbackText = $state("");
+  let contactMessage = $state("");
+
+  let shownArticles = $derived.by(() => {
+    const q = query.trim().toLowerCase();
+    return articles.filter((a) => {
+      const matchesCat = activeCategory === null || a.category === activeCategory;
+      const matchesQuery = q === "" || a.title.toLowerCase().includes(q) || a.body.toLowerCase().includes(q);
+      return matchesCat && matchesQuery;
+    });
+  });
+
+  function toggleCategory(title: string): void {
+    activeCategory = activeCategory === title ? null : title;
+  }
 </script>
 
 <div class="flex flex-col gap-4">
@@ -28,15 +107,19 @@
     <p class="mt-1 text-[12px] text-[#166534]">Search for guides, answers and workarounds.</p>
     <div class="mt-4 flex items-center gap-2 rounded-lg bg-white px-3 py-2.5">
       <svg class="h-4 w-4 shrink-0 text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" /></svg>
-      <input type="text" placeholder="Search help articles" class="w-full bg-transparent text-[13px] outline-none placeholder:text-gray-400" />
+      <input type="text" placeholder="Search help articles" class="w-full bg-transparent text-[13px] outline-none placeholder:text-gray-400" bind:value={query} />
     </div>
   </div>
 
   <!-- Categories -->
   <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
     {#each categories as c (c.title)}
-      <div class="rounded-xl border border-[#E5E7EB] bg-white p-4">
-        <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-[#DCFCE7] text-[#16A34A]">
+      <button
+        type="button"
+        onclick={() => toggleCategory(c.title)}
+        class="rounded-xl border bg-white p-4 text-left transition-colors {activeCategory === c.title ? 'border-[var(--tj-accent)] ring-2 ring-[var(--tj-accent)]/30' : 'border-[#E5E7EB] hover:border-[#9CA3AF]'}"
+      >
+        <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-[#DCFCE7] text-[var(--tj-accent)]">
           {#if c.icon === "rocket"}
             <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z" /><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z" /><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0" /><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5" /></svg>
           {:else if c.icon === "book"}
@@ -49,7 +132,7 @@
         </div>
         <p class="mt-2 text-[13px] font-semibold text-[#111827]">{c.title}</p>
         <p class="mt-1 text-[11px] leading-snug text-gray-500">{c.description}</p>
-      </div>
+      </button>
     {/each}
   </div>
 
@@ -58,25 +141,52 @@
     <div class="rounded-xl border border-[#E5E7EB] bg-white p-5">
       <h3 class="text-[13px] font-semibold text-[#111827]">Popular articles</h3>
       <div class="mt-3 divide-y divide-[#F3F4F6]">
-        {#each articles as a (a)}
-          <button type="button" class="flex w-full items-center justify-between py-2.5 text-left text-[12px] font-medium text-[#374151] hover:text-[#111827]">
-            {a}
-            <svg class="h-3.5 w-3.5 text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6" /></svg>
-          </button>
+        {#each shownArticles as a (a.id)}
+          <div class="py-2.5">
+            <button type="button" class="flex w-full items-center justify-between text-left text-[12px] font-medium text-[#374151] hover:text-[#111827]" onclick={() => (openArticleId = openArticleId === a.id ? null : a.id)}>
+              {a.title}
+              <svg class="h-3.5 w-3.5 shrink-0 text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6" /></svg>
+            </button>
+            {#if openArticleId === a.id}
+              <p class="mt-1.5 text-[11px] leading-snug text-gray-500">{a.body}</p>
+            {/if}
+          </div>
         {/each}
+        {#if shownArticles.length === 0}
+          <p class="py-2.5 text-[11px] text-gray-400">No articles match your search.</p>
+        {/if}
       </div>
+      <button type="button" class="mt-3 text-left text-[12px] font-semibold text-[var(--tj-accent)] hover:underline" onclick={() => (activeCategory = null)}>Clear filters</button>
     </div>
 
     <div class="flex flex-col gap-4">
       <div class="rounded-xl border border-[#E5E7EB] bg-white p-5">
         <h3 class="text-[13px] font-semibold text-[#111827]">Need a hand?</h3>
         <p class="mt-1 text-[11px] text-gray-500">We reply within a day.</p>
-        <button type="button" class="mt-3 rounded-md bg-[#16A34A] px-3 py-1.5 text-[12px] font-semibold text-white hover:bg-[#15803D]">Contact support</button>
+        {#if contactOpen}
+          {#if contactSent}
+            <p class="mt-3 text-[12px] font-medium text-[var(--tj-accent)]">Opening your email client…</p>
+          {:else}
+            <textarea class="mt-3 w-full rounded-md border border-[#E5E7EB] p-2 text-[12px] outline-none focus:border-[var(--tj-accent)]" rows="3" placeholder="How can we help?" bind:value={contactMessage}></textarea>
+            <button type="button" class="mt-2 rounded-md bg-[var(--tj-accent)] px-3 py-1.5 text-[12px] font-semibold text-white hover:bg-[#15803D]" onclick={() => { openMailto("Support", contactMessage); contactSent = true; }}>Send message</button>
+          {/if}
+        {:else}
+          <button type="button" class="mt-3 rounded-md bg-[var(--tj-accent)] px-3 py-1.5 text-[12px] font-semibold text-white hover:bg-[#15803D]" onclick={() => (contactOpen = true)}>Contact support</button>
+        {/if}
       </div>
       <div class="rounded-xl border border-[#E5E7EB] bg-white p-5">
         <h3 class="text-[13px] font-semibold text-[#111827]">Share your feedback</h3>
         <p class="mt-1 text-[11px] text-gray-500">Tell us what to build next.</p>
-        <button type="button" class="mt-3 rounded-md border border-[#E5E7EB] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#374151] hover:bg-gray-50">Send feedback</button>
+        {#if feedbackOpen}
+          {#if feedbackSent}
+            <p class="mt-3 text-[12px] font-medium text-[var(--tj-accent)]">Opening your email client…</p>
+          {:else}
+            <textarea class="mt-3 w-full rounded-md border border-[#E5E7EB] p-2 text-[12px] outline-none focus:border-[var(--tj-accent)]" rows="3" placeholder="What should we build next?" bind:value={feedbackText}></textarea>
+            <button type="button" class="mt-2 rounded-md border border-[#E5E7EB] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#374151] hover:bg-gray-50" onclick={() => { openMailto("Feedback", feedbackText); feedbackSent = true; }}>Send feedback</button>
+          {/if}
+        {:else}
+          <button type="button" class="mt-3 rounded-md border border-[#E5E7EB] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#374151] hover:bg-gray-50" onclick={() => (feedbackOpen = true)}>Send feedback</button>
+        {/if}
       </div>
     </div>
   </div>

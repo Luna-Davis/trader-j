@@ -1,1 +1,6 @@
 @import "tailwindcss";
+
+/* App-wide appearance tokens (overridden at runtime from Settings -> Appearance) */
+:root {
+  --tj-accent: #16a34a;
+}

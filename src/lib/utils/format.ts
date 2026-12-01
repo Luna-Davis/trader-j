@@ -1,27 +1,33 @@
-/** Format a number of USD as currency, e.g. +$4,285.50 */
-export function formatCurrency(value: number, signed = false): string {
+import { settingsState } from "$lib/state/settings.svelte";
+
+/**
+ * Format a number of base-currency units as currency, e.g. +$4,285.50.
+ * The base currency comes from app-wide settings (Settings -> Profile),
+ * so changing it re-formats every amount systemwide.
+ */
+export function formatCurrency(value: number, signed = false, currency: string = settingsState.baseCurrency): string {
   const sign = signed && value > 0 ? "+" : value < 0 ? "-" : "";
   const abs = Math.abs(value);
   const formatted = abs.toLocaleString("en-US", {
     style: "currency",
-    currency: "USD",
+    currency,
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
-  return `${sign}$${formatted.slice(1)}`;
+  return `${sign}${formatted}`;
 }
 
-/** Format a USD value that should always carry a sign, e.g. +$4,285.50 / -$120.00 */
-export function formatSignedCurrency(value: number): string {
+/** Format a value that should always carry a sign, e.g. +$4,285.50 / -$120.00 */
+export function formatSignedCurrency(value: number, currency: string = settingsState.baseCurrency): string {
   const sign = value > 0 ? "+" : value < 0 ? "-" : "";
   const abs = Math.abs(value);
   const formatted = abs.toLocaleString("en-US", {
     style: "currency",
-    currency: "USD",
+    currency,
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
-  return `${sign}$${formatted.slice(1)}`;
+  return `${sign}${formatted}`;
 }
 
 export function formatPercent(value: number, digits = 1): string {
@@ -49,15 +55,15 @@ export function formatDateTime(date: string, time: string): string {
   return `${month} ${d}, ${y} · ${time}`;
 }
 
-/** Signed USD for table cells: +$120.00 / -$85.00 */
-export function formatTradePnl(value: number): string {
-  const sign = value > 0 ? "+" : "-";
+/** Signed currency for table cells: +$120.00 / -$85.00 */
+export function formatTradePnl(value: number, currency: string = settingsState.baseCurrency): string {
+  const sign = value > 0 ? "+" : value < 0 ? "-" : "";
   const abs = Math.abs(value);
   const formatted = abs.toLocaleString("en-US", {
     style: "currency",
-    currency: "USD",
+    currency,
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
-  return `${sign}$${formatted.slice(1)}`;
+  return `${sign}${formatted}`;
 }

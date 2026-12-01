@@ -1,6 +1,7 @@
 <script lang="ts">
   import { ui } from "$lib/state/ui.svelte";
   import WorkspaceSwitcher from "./WorkspaceSwitcher.svelte";
+  import { selectedWorkspace } from "$lib/state/workspaces.svelte";
   import type { ScreenId } from "$lib/types";
 
   let switcherOpen = $state(false);
@@ -22,7 +23,7 @@
 <aside class="fixed bottom-0 left-0 top-0 z-40 flex h-screen w-[190px] flex-col bg-[#0B1411] px-4 pb-4 text-gray-400">
   <!-- Logo -->
   <div class="flex h-16 shrink-0 items-center gap-2.5 pt-1">
-    <div class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#16A34A]">
+    <div class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--tj-accent)]">
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
         <path d="M3 17l6-6 4 4 8-8" />
         <path d="M14 7h6v6" />
@@ -39,8 +40,8 @@
       onclick={() => (switcherOpen = !switcherOpen)}
     >
       <span class="flex items-center gap-2">
-        <span class="flex h-5 w-5 items-center justify-center rounded bg-[#16A34A] text-[9px] font-bold text-white">P</span>
-        Personal account
+        <span class="flex h-5 w-5 items-center justify-center rounded bg-[var(--tj-accent)] text-[9px] font-bold text-white">P</span>
+        {selectedWorkspace()?.name ?? "Personal workspace"}
       </span>
       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-gray-500">
         <path d="m6 9 6 6 6-6" />
@@ -48,7 +49,13 @@
     </button>
     {#if switcherOpen}
       <div class="absolute left-0 right-0 top-full z-50 mt-1.5">
-        <WorkspaceSwitcher onClose={() => (switcherOpen = false)} />
+        <WorkspaceSwitcher
+          onClose={() => (switcherOpen = false)}
+          onSelect={(id) => {
+            switcherOpen = false;
+            ui.screen = "workspaces";
+          }}
+        />
       </div>
     {/if}
   </div>
@@ -81,7 +88,7 @@
   <!-- Promo -->
   <div class="mb-3 rounded-xl bg-white/5 p-3">
     <p class="text-[11px] leading-snug text-gray-300">A better trader, every day</p>
-    <button type="button" class="mt-1.5 inline-block text-left text-[11px] font-semibold text-[#4ADE80] hover:underline">See how it works</button>
+    <button type="button" class="mt-1.5 inline-block text-left text-[11px] font-semibold text-[#4ADE80] hover:underline" onclick={() => (ui.screen = "help")}>See how it works</button>
   </div>
 
   <!-- Bottom nav -->

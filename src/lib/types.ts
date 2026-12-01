@@ -56,6 +56,11 @@ export type ScreenId =
   | "help"
   | "workspaces";
 
+export interface Profile {
+  username: string;
+  traderType: string;
+}
+
 export interface DateRange {
   preset: string;
   start: string;

@@ -23,7 +23,7 @@
         {/if}
       </div>
       {#if actionLabel}
-        <button type="button" onclick={onAction} class="text-[12px] font-semibold text-[#16A34A] hover:underline">
+        <button type="button" onclick={onAction} class="text-[12px] font-semibold text-[var(--tj-accent)] hover:underline">
           {actionLabel}
         </button>
       {/if}

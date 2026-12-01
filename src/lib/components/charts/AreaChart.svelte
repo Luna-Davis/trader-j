@@ -45,7 +45,7 @@
 
   let positive = $derived((last?.value ?? 0) >= 0);
 
-  let lineColor = $derived(positive ? "#16A34A" : "#DC2626");
+  let lineColor = $derived(positive ? "var(--tj-accent)" : "#DC2626");
 
   let yTicks = $derived([
     { y: PAD.top, v: top },
@@ -66,8 +66,8 @@
 <svg viewBox={`0 0 ${W} ${H}`} class="h-auto w-full" role="img" aria-label="Cumulative P&L chart">
   <defs>
     <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#16A34A" stop-opacity="0.18" />
-      <stop offset="100%" stop-color="#16A34A" stop-opacity="0.01" />
+      <stop offset="0%" stop-color="var(--tj-accent)" stop-opacity="0.18" />
+      <stop offset="100%" stop-color="var(--tj-accent)" stop-opacity="0.01" />
     </linearGradient>
   </defs>
 

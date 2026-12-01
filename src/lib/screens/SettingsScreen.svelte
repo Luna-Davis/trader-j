@@ -1,18 +1,48 @@
 <script lang="ts">
   import Card from "$lib/components/ui/Card.svelte";
+  import { settingsState } from "$lib/state/settings.svelte";
+  import { profileState, updateProfile } from "$lib/state/profile.svelte";
 
-  const navItems = ["Profile", "Trading preferences", "Notifications", "Billing", "Security", "Integrations"];
+  const navItems = ["Profile", "Notifications", "Integrations", "Appearance"];
 
-  let activeNav = $state("Trading preferences");
+  let activeNav = $state("Profile");
 
-  let baseCurrency = $state("USD");
-  let timezone = $state("America/New_York");
-  let defaultAccount = $state("Personal account");
-  let riskPerTrade = $state("1%");
+  // Profile form (local drafts; applied on save)
+  let username = $state(profileState.username);
+  let traderType = $state(profileState.traderType);
 
-  let autoLog = $state(true);
-  let requireStopLoss = $state(true);
-  let confirmClose = $state(false);
+  // Notifications
+  let emailAlerts = $state(true);
+  let tradeReminders = $state(true);
+  let weeklySummary = $state(false);
+
+  const currencies = [
+    { code: "USD", label: "USD" },
+    { code: "EUR", label: "EUR" },
+    { code: "GBP", label: "GBP" },
+  ];
+
+  const timezones = ["America/New_York", "Europe/London", "Asia/Singapore", "UTC"];
+
+  const traderTypes = [
+    { id: "Swing", label: "Swing trader" },
+    { id: "Day", label: "Day trader" },
+    { id: "Investor", label: "Investor" },
+    { id: "Position", label: "Position trader" },
+  ];
+
+  // Appearance
+  const accents = [
+    { name: "Green", color: "#16A34A" },
+    { name: "Blue", color: "#2563EB" },
+    { name: "Purple", color: "#7C3AED" },
+    { name: "Amber", color: "#D97706" },
+  ];
+
+  function saveProfile(): void {
+    updateProfile(username, traderType);
+  }
+
 </script>
 
 <div class="flex flex-col gap-4">
@@ -37,75 +67,112 @@
 
     <!-- Settings content -->
     <div class="flex flex-col gap-4 lg:col-span-3">
-      <Card title="Trading preferences" subtitle="Display, region and default behaviour.">
-        <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
+      {#if activeNav === "Profile"}
+        <Card title="Profile" subtitle="Your identity in the journal.">
           <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <label class="block">
+              <span class="mb-1 block text-[11px] font-medium text-gray-600">Username</span>
+              <input
+                type="text"
+                class="h-9 w-full rounded-md border border-[#E5E7EB] px-2.5 text-[12px] outline-none focus:border-[var(--tj-accent)] focus:ring-2 focus:ring-[var(--tj-accent)]/20"
+                bind:value={username}
+              />
+            </label>
+            <label class="block">
+              <span class="mb-1 block text-[11px] font-medium text-gray-600">Trader type</span>
+              <select class="h-9 w-full rounded-md border border-[#E5E7EB] bg-white px-2 text-[12px] outline-none focus:border-[var(--tj-accent)] focus:ring-2 focus:ring-[var(--tj-accent)]/20" bind:value={traderType}>
+                {#each traderTypes as t (t.id)}
+                  <option value={t.id}>{t.label}</option>
+                {/each}
+              </select>
+            </label>
+            <label class="block">
               <span class="mb-1 block text-[11px] font-medium text-gray-600">Base currency</span>
-              <select class="h-9 w-full rounded-md border border-[#E5E7EB] bg-white px-2 text-[12px] outline-none focus:border-[#16A34A] focus:ring-2 focus:ring-[#16A34A]/20">
-                <option value="USD">USD</option>
-                <option value="EUR">EUR</option>
-                <option value="GBP">GBP</option>
+              <select class="h-9 w-full rounded-md border border-[#E5E7EB] bg-white px-2 text-[12px] outline-none focus:border-[var(--tj-accent)] focus:ring-2 focus:ring-[var(--tj-accent)]/20" bind:value={settingsState.baseCurrency}>
+                {#each currencies as c (c.code)}
+                  <option value={c.code}>{c.label}</option>
+                {/each}
               </select>
             </label>
             <label class="block">
               <span class="mb-1 block text-[11px] font-medium text-gray-600">Timezone</span>
-              <select class="h-9 w-full rounded-md border border-[#E5E7EB] bg-white px-2 text-[12px] outline-none focus:border-[#16A34A] focus:ring-2 focus:ring-[#16A34A]/20">
-                <option value="America/New_York">America/New_York</option>
-                <option value="Europe/London">Europe/London</option>
-                <option value="Asia/Singapore">Asia/Singapore</option>
+              <select class="h-9 w-full rounded-md border border-[#E5E7EB] bg-white px-2 text-[12px] outline-none focus:border-[var(--tj-accent)] focus:ring-2 focus:ring-[var(--tj-accent)]/20" bind:value={settingsState.timezone}>
+                {#each timezones as tz (tz)}
+                  <option value={tz}>{tz}</option>
+                {/each}
               </select>
             </label>
-            <label class="block">
-              <span class="mb-1 block text-[11px] font-medium text-gray-600">Default account</span>
-              <select class="h-9 w-full rounded-md border border-[#E5E7EB] bg-white px-2 text-[12px] outline-none focus:border-[#16A34A] focus:ring-2 focus:ring-[#16A34A]/20">
-                <option>Personal account</option>
-                <option>Strategy lab</option>
-              </select>
-            </label>
-            <label class="block">
-              <span class="mb-1 block text-[11px] font-medium text-gray-600">Risk per trade</span>
-              <input type="text" class="h-9 w-full rounded-md border border-[#E5E7EB] px-2.5 text-[12px] outline-none focus:border-[#16A34A] focus:ring-2 focus:ring-[#16A34A]/20" value={riskPerTrade} />
-            </label>
           </div>
-        </div>
-      </Card>
+          <p class="mt-2 text-[11px] text-gray-400">Base currency re-formats every amount systemwide.</p>
+        </Card>
 
-      <Card title="Trade defaults">
-        <div class="divide-y divide-[#F3F4F6]">
-          <div class="flex items-center justify-between py-3">
-            <div>
-              <p class="text-[13px] font-medium text-[#111827]">Auto-log trades</p>
-              <p class="mt-0.5 text-[11px] text-gray-500">Create journal entries from broker fills automatically.</p>
-            </div>
-            <button type="button" role="switch" aria-label="Auto-log trades" aria-checked={autoLog} class="relative h-5 w-9 rounded-full transition-colors {autoLog ? 'bg-[#16A34A]' : 'bg-[#D1D5DB]'}">
-              <span class="absolute top-0.5 h-4 w-4 rounded-full bg-white transition-all {autoLog ? 'left-[18px]' : 'left-0.5'}"></span>
-            </button>
-          </div>
-          <div class="flex items-center justify-between py-3">
-            <div>
-              <p class="text-[13px] font-medium text-[#111827]">Require stop loss</p>
-              <p class="mt-0.5 text-[11px] text-gray-500">Block saving a trade without a stop loss.</p>
-            </div>
-            <button type="button" role="switch" aria-label="Require stop loss" aria-checked={requireStopLoss} class="relative h-5 w-9 rounded-full transition-colors {requireStopLoss ? 'bg-[#16A34A]' : 'bg-[#D1D5DB]'}">
-              <span class="absolute top-0.5 h-4 w-4 rounded-full bg-white transition-all {requireStopLoss ? 'left-[18px]' : 'left-0.5'}"></span>
-            </button>
-          </div>
-          <div class="flex items-center justify-between py-3">
-            <div>
-              <p class="text-[13px] font-medium text-[#111827]">Confirm before closing</p>
-              <p class="mt-0.5 text-[11px] text-gray-500">Ask before marking a trade closed.</p>
-            </div>
-            <button type="button" role="switch" aria-label="Confirm before closing" aria-checked={confirmClose} class="relative h-5 w-9 rounded-full transition-colors {confirmClose ? 'bg-[#16A34A]' : 'bg-[#D1D5DB]'}">
-              <span class="absolute top-0.5 h-4 w-4 rounded-full bg-white transition-all {confirmClose ? 'left-[18px]' : 'left-0.5'}"></span>
-            </button>
-          </div>
+        <div class="flex justify-end">
+          <button type="button" onclick={saveProfile} class="rounded-md bg-[var(--tj-accent)] px-4 py-2 text-[12px] font-semibold text-white hover:bg-[#15803D]">Save changes</button>
         </div>
-      </Card>
+      {:else if activeNav === "Notifications"}
+        <Card title="Notifications" subtitle="What you want to hear about.">
+          <div class="divide-y divide-[#F3F4F6]">
+            <div class="flex items-center justify-between py-3">
+              <div>
+                <p class="text-[13px] font-medium text-[#111827]">Email alerts</p>
+                <p class="mt-0.5 text-[11px] text-gray-500">Trade and risk summaries by email.</p>
+              </div>
+              <button type="button" role="switch" aria-label="Email alerts" aria-checked={emailAlerts} onclick={() => (emailAlerts = !emailAlerts)} class="relative h-5 w-9 rounded-full transition-colors {emailAlerts ? 'bg-[var(--tj-accent)]' : 'bg-[#D1D5DB]'}">
+                <span class="absolute top-0.5 h-4 w-4 rounded-full bg-white transition-all {emailAlerts ? 'left-[18px]' : 'left-0.5'}"></span>
+              </button>
+            </div>
+            <div class="flex items-center justify-between py-3">
+              <div>
+                <p class="text-[13px] font-medium text-[#111827]">Trade reminders</p>
+                <p class="mt-0.5 text-[11px] text-gray-500">Prompt to journal after each session.</p>
+              </div>
+              <button type="button" role="switch" aria-label="Trade reminders" aria-checked={tradeReminders} onclick={() => (tradeReminders = !tradeReminders)} class="relative h-5 w-9 rounded-full transition-colors {tradeReminders ? 'bg-[var(--tj-accent)]' : 'bg-[#D1D5DB]'}">
+                <span class="absolute top-0.5 h-4 w-4 rounded-full bg-white transition-all {tradeReminders ? 'left-[18px]' : 'left-0.5'}"></span>
+              </button>
+            </div>
+            <div class="flex items-center justify-between py-3">
+              <div>
+                <p class="text-[13px] font-medium text-[#111827]">Weekly summary</p>
+                <p class="mt-0.5 text-[11px] text-gray-500">A digest of your weekly P&amp;L.</p>
+              </div>
+              <button type="button" role="switch" aria-label="Weekly summary" aria-checked={weeklySummary} onclick={() => (weeklySummary = !weeklySummary)} class="relative h-5 w-9 rounded-full transition-colors {weeklySummary ? 'bg-[var(--tj-accent)]' : 'bg-[#D1D5DB]'}">
+                <span class="absolute top-0.5 h-4 w-4 rounded-full bg-white transition-all {weeklySummary ? 'left-[18px]' : 'left-0.5'}"></span>
+              </button>
+            </div>
+          </div>
+        </Card>
+      {:else if activeNav === "Integrations"}
+        <Card title="Integrations" subtitle="Connect your brokers and tools.">
+          <div class="flex items-center justify-center rounded-xl border border-dashed border-[#E5E7EB] p-10 text-center">
+            <p class="text-[13px] font-medium text-[#111827]">Coming soon</p>
+          </div>
+        </Card>
+      {:else if activeNav === "Appearance"}
+        <Card title="Appearance" subtitle="Accent colour applied systemwide. Changes take effect immediately.">
+          <div class="flex flex-col gap-5">
+            <div>
+              <p class="mb-2 text-[11px] font-medium text-gray-600">Accent colour</p>
+              <div class="flex gap-3">
+                {#each accents as a (a.color)}
+                  <button
+                    type="button"
+                    title={a.name}
+                    aria-label={`Accent ${a.name}`}
+                    onclick={() => (settingsState.accent = a.color)}
+                    class="flex h-9 w-9 items-center justify-center rounded-full border-2 transition-colors {settingsState.accent === a.color ? 'border-[#111827]' : 'border-transparent'}"
+                    style="background-color: {a.color};"
+                  ></button>
+                {/each}
+              </div>
+            </div>
 
-      <div class="flex justify-end">
-        <button type="button" class="rounded-md bg-[#16A34A] px-4 py-2 text-[12px] font-semibold text-white hover:bg-[#15803D]">Save changes</button>
-      </div>
+            <div class="flex items-center justify-between rounded-xl border border-[#E5E7EB] p-3">
+              <span class="text-[12px] font-medium text-[#111827]">Preview</span>
+              <span class="rounded-md bg-[var(--tj-accent)] px-3 py-1.5 text-[12px] font-semibold text-white">Accent button</span>
+            </div>
+          </div>
+        </Card>
+      {/if}
     </div>
   </div>
 </div>

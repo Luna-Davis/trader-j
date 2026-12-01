@@ -1,13 +1,37 @@
 <script lang="ts">
   import Card from "$lib/components/ui/Card.svelte";
-  import { trades, pnlFor } from "$lib/data/trades";
+  import { pnlFor, tradesForRange } from "$lib/data/trades";
+  import { tradeState } from "$lib/state/trades.svelte";
   import { formatDateTime, formatTradePnl, formatCurrency } from "$lib/utils/format";
+  import { ui } from "$lib/state/ui.svelte";
   import type { Trade } from "$lib/types";
 
+  let list = $derived.by(() => {
+    const range = ui.range;
+    const all = tradeState.trades;
+    if (!range) return all;
+    return tradesForRange(all, range.start, range.end);
+  });
   let statusFilter = $state<"All" | "Open" | "Closed">("All");
 
+  let query = $derived(ui.search.trim().toLowerCase());
+
+  function matchesQuery(t: Trade, q: string): boolean {
+    if (!q) return true;
+    return (
+      t.symbol.toLowerCase().includes(q) ||
+      t.setup.toLowerCase().includes(q) ||
+      t.side.toLowerCase().includes(q) ||
+      t.account.toLowerCase().includes(q) ||
+      t.id.toLowerCase().includes(q) ||
+      (t.notes?.toLowerCase().includes(q) ?? false) ||
+      String(t.entryPrice).includes(q) ||
+      String(t.exitPrice).includes(q)
+    );
+  }
+
   const filtered = $derived(
-    statusFilter === "All" ? trades : trades.filter((t) => t.status === statusFilter),
+    (statusFilter === "All" ? list : list.filter((t) => t.status === statusFilter)).filter((t) => matchesQuery(t, query)),
   );
 
   function sidePillClass(side: Trade["side"]): string {
@@ -15,7 +39,7 @@
   }
 
   function pnlColor(pnl: number): string {
-    return pnl > 0 ? "text-[#16A34A]" : "text-[#DC2626]";
+    return pnl > 0 ? "text-[var(--tj-accent)]" : "text-[#DC2626]";
   }
 
   function duration(t: Trade): string {
@@ -90,7 +114,7 @@
           {#each filtered as t (t.id)}
             <tr class="bg-white hover:bg-gray-50">
               <td class="border-b border-[#F3F4F6] px-3 py-2.5">
-                <input type="checkbox" class="h-3.5 w-3.5 accent-[#16A34A]" />
+                <input type="checkbox" class="h-3.5 w-3.5 accent-[var(--tj-accent)]" />
               </td>
               <td class="border-b border-[#F3F4F6] px-3 py-2.5">
                 <span class="inline-block rounded-md bg-gray-100 px-1.5 py-0.5 text-[10px] font-semibold text-gray-600">{t.symbol}</span>

@@ -8,6 +8,7 @@ a **Tauri** shell.
 ## Stack
 
 - **Desktop shell:** Tauri v2 (Rust)
+- **Storage:** SQLite database (`traderj.sqlite` in the app data dir), managed by Rust `rusqlite`
 - **Frontend framework:** SvelteKit 2 + Svelte 5 (runes)
 - **Language:** TypeScript (strict) — JS configs were converted to TS
 - **Styling:** Tailwind CSS v4 (via `@tailwindcss/vite`) — no CSS/SCSS files
@@ -39,7 +40,14 @@ bun run tauri build # package the desktop app
 
 Trading journal UI: shell (sidebar + top bar), overview, journal, analytics,
 calendar, settings, help, log-trade modal, date-range picker, workspace switcher
-and workspaces screen are implemented against a mock dataset (38 trades, Nov 2026).
+and workspaces screen are implemented against **real user data** (no mock data).
 
-The Tauri Rust backend still contains only the stock scaffold (`greet` command);
-trade persistence commands are planned (see [Backend](docs/backend.md)).
+Trades are persisted to a local **SQLite** database via Tauri commands
+(`init_db`, `save_trade`, `list_trades`, plus the stock `greet`); see
+[Backend](docs/backend.md). First load asks for a username + trader type;
+trades logged through the Log-trade form are stored and drive Overview,
+Trade journal, Analytics and Calendar. The top-bar date-range calendar is a
+systemwide filter. Settings offers Profile, Notifications, Integrations
+(coming soon) and Appearance (systemwide accent colour + base currency).
+
+In plain-browser mode (no Tauri backend) the app falls back to `localStorage`.

@@ -9,6 +9,7 @@
   `svelte.config.js`) were converted to TS (`vite.config.ts`, `svelte.config.ts`)
   and `@types/node` added.
 - **Tailwind CSS v4** via `@tailwindcss/vite`; global CSS in `src/app.css`.
+- **Storage:** **SQLite** (`traderj.sqlite`) via Rust `rusqlite` in `src-tauri`.
 
 ## Source layout
 
@@ -22,9 +23,13 @@ src/
     +page.svelte           # app shell: sidebar + topbar + screen switch + modal
   lib/
     types.ts               # shared TS types (Trade, ScreenId, ...)
-    data/trades.ts         # mock dataset + derived stats
-    utils/format.ts        # currency/number/date formatting
+    data/trades.ts         # derived stats over a trade list (no mock data)
+    utils/format.ts        # currency/number/date formatting (base currency aware)
     state/ui.svelte.ts     # shared UI state ($state rune store)
+    state/trades.svelte.ts # trade source of truth, synced with SQLite
+    state/profile.svelte.ts# user profile (+ localStorage)
+    state/settings.svelte.ts# base currency, timezone, appearance
+    state/workspaces.svelte.ts# workspaces + accounts
     components/
       Sidebar.svelte
       TopBar.svelte
@@ -48,12 +53,19 @@ src/
 
 ## Data flow
 
-- Mock data lives in `src/lib/data/trades.ts`; derived stats (net P&L, win rate,
-  profit factor, cumulative series, per-setup / per-weekday breakdowns) are
-  computed from it so the UI is always internally consistent.
-- Formatting helpers in `src/lib/utils/format.ts`.
-- Shared cross-screen state (`current screen`, `log trade modal open`) lives in
-  `src/lib/state/ui.svelte.ts` using Svelte 5 module-level `$state`.
+- **Trades** are persisted in **SQLite** and loaded into `tradeState`
+  (`src/lib/state/trades.svelte.ts`) via `loadTrades()`; `saveTrade()` writes
+  through `invoke("save_trade")` then reloads. No mock data.
+- Pure helpers in `src/lib/data/trades.ts` compute derived stats from a given
+  trade list (net P&L, win rate, profit factor, cumulative series, per-setup /
+  per-weekday breakdowns, range filtering) so the UI is internally consistent.
+- Formatting helpers in `src/lib/utils/format.ts`; currency output uses the
+  systemwide **base currency** from `settingsState`.
+- Shared cross-screen state lives in `src/lib/state/*.svelte.ts` using Svelte 5
+  module-level `$state`: `ui` (screen, log-trade modal, date-range filter,
+  search), `tradeState`, `profileState`, `settingsState`, `workspaceState`.
+- **First load:** profile setup modal asks for username + trader type; restored
+  from `localStorage`.
 - Navigation is state-based (no router); the sidebar/top bar mutate the store.
 
 ## Charts
@@ -63,5 +75,5 @@ gradient fill, donut with legend, vertical bars. All in Tailwind-styled markup.
 
 ## Backend
 
-Tauri commands are registered in `src-tauri/src/lib.rs`. No trade-persistence
-commands exist yet; see [Backend](backend.md).
+Tauri commands are registered in `src-tauri/src/lib.rs` (`greet`, `init_db`,
+`save_trade`, `list_trades`); see [Backend](backend.md).

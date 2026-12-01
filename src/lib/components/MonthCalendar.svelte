@@ -51,7 +51,7 @@
             {inRange(cell) ? 'bg-[#DCFCE7] text-[#15803D]' : 'text-[#374151]'}"
         >
           {#if isStart(cell) || isEnd(cell)}
-            <span class="flex h-5 w-5 items-center justify-center rounded-full bg-[#16A34A] text-[10px] font-bold text-white">{cell.split("-")[2]}</span>
+            <span class="flex h-5 w-5 items-center justify-center rounded-full bg-[var(--tj-accent)] text-[10px] font-bold text-white">{cell.split("-")[2]}</span>
           {:else}
             {cell.split("-")[2]}
           {/if}
