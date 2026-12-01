@@ -13,7 +13,8 @@
     "updater": {
       "endpoints": [
         "https://github.com/Luna-Davis/trader-j/releases/latest/download/latest.json"
-      ]
+      ],
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDkyNTFEQjc2MDk2NUU4NEUKUldSTzZHVUpkdHRSa3FCZi82OTVrNVJUWFN2NW9vUHlrRThGTldqWXFJUmxFV0prZzRxYmhyZ08K"
     }
   },
   "app": {
