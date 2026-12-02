@@ -38,7 +38,6 @@ the Rust `cargo test` suite on every push to `main` and every pull request.
 - [Screens](docs/screens.md) — screen inventory and behaviour
 - [Components](docs/components.md) — component library tour
 - [Backend](docs/backend.md) — Tauri Rust side status and extension points
-- [Commit conventions](docs/commit-conventions.md) — Nuta format enforced by `script-git.sh`
 
 ## Current status
 
