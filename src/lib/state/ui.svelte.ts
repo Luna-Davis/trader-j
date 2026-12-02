@@ -1,5 +1,18 @@
 import type { ScreenId, Trade } from "../types";
 
+const ONBOARDING_KEY = "tj-onboarding";
+
+/** Restore whether the first-run tutorial has already been dismissed. */
+function loadOnboardingDone(): boolean {
+  try {
+    const raw = localStorage.getItem(ONBOARDING_KEY);
+    if (!raw) return false;
+    return (JSON.parse(raw) as { done?: boolean }).done === true;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Cross-screen UI state for the SPA shell. Module-level runes are allowed
  * in `.svelte.ts` files, so this state is shared between +page.svelte and
@@ -23,5 +36,14 @@ export const ui = $state<{
   range: null,
   search: "",
   sidebarOpen: false,
-  onboardingDone: false,
+  onboardingDone: loadOnboardingDone(),
 });
+
+/** Persist the tutorial dismissal so the tour only shows once. */
+export function saveOnboardingDone(): void {
+  try {
+    localStorage.setItem(ONBOARDING_KEY, JSON.stringify({ done: ui.onboardingDone }));
+  } catch {
+    // localStorage unavailable; keep in-memory only.
+  }
+}

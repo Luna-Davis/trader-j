@@ -23,9 +23,13 @@ bun run dev        # Vite dev server on http://localhost:1420 (Tauri devUrl)
 bun run build      # production build into /build (adapter-static)
 bun run preview    # serve the production build
 bun run check      # svelte-check (0 errors / 0 warnings as of writing)
+bun run test       # Vitest unit tests (P&L math, instruments, dates, issues)
 bun run tauri dev  # launch the Tauri desktop app
 bun run tauri build # package the desktop app
 ```
+
+CI (`.github/workflows/ci.yml`) runs `check`, `test`, the production build and
+the Rust `cargo test` suite on every push to `main` and every pull request.
 
 ## Documentation
 

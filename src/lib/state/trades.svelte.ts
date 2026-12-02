@@ -1,4 +1,4 @@
-import { invoke } from "@tauri-apps/api/core";
+import { invoke, isTauri } from "@tauri-apps/api/core";
 import type { Trade } from "../types";
 import { DEFAULT_WORKSPACE_ID } from "../constants";
 import { shiftDays } from "../utils/date";
@@ -11,7 +11,14 @@ const LS_KEY = "tj-trades";
  * (Tauri). In plain-browser mode (no Tauri backend) it falls back to
  * localStorage. No mock data.
  */
-export const tradeState = $state<{ trades: Trade[] }>({ trades: [] });
+export const tradeState = $state<{ trades: Trade[]; error: string | null }>({
+  trades: [],
+  error: null,
+});
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
 
 /** Trades created before workspace scoping existed belong to the default workspace. */
 function positive(value: number | undefined): number | undefined {
@@ -79,8 +86,16 @@ export async function loadTrades(): Promise<Trade[]> {
   try {
     const rows = (await invoke("list_trades")) as Trade[];
     tradeState.trades = rows.map(normalize);
-  } catch {
-    tradeState.trades = readLocal();
+    tradeState.error = null;
+  } catch (error) {
+    if (isTauri()) {
+      // A live backend failed: keep the current list instead of silently
+      // substituting localStorage (which would hide the failure and desync).
+      tradeState.error = `Could not load trades: ${errorMessage(error)}`;
+    } else {
+      // Plain-browser mode: no Tauri backend, so use localStorage.
+      tradeState.trades = readLocal();
+    }
   }
   return tradeState.trades;
 }
@@ -90,8 +105,12 @@ export async function saveTrade(trade: Trade): Promise<void> {
   try {
     await invoke("save_trade", { trade: next });
     await loadTrades();
-  } catch {
-    // Not running inside Tauri (or backend unavailable): keep in-memory + localStorage.
+  } catch (error) {
+    if (isTauri()) {
+      tradeState.error = `Could not save the trade: ${errorMessage(error)}`;
+      throw error;
+    }
+    // Plain-browser mode: keep in-memory + localStorage.
     tradeState.trades = localUpsert(tradeState.trades, next);
     writeLocal(tradeState.trades);
   }
@@ -102,7 +121,11 @@ export async function updateTrade(trade: Trade): Promise<void> {
   try {
     await invoke("update_trade", { trade: next });
     await loadTrades();
-  } catch {
+  } catch (error) {
+    if (isTauri()) {
+      tradeState.error = `Could not save the trade: ${errorMessage(error)}`;
+      throw error;
+    }
     tradeState.trades = localUpsert(tradeState.trades, next);
     writeLocal(tradeState.trades);
   }
@@ -112,7 +135,11 @@ export async function deleteTrade(id: string): Promise<void> {
   try {
     await invoke("delete_trade", { id });
     await loadTrades();
-  } catch {
+  } catch (error) {
+    if (isTauri()) {
+      tradeState.error = `Could not delete the trade: ${errorMessage(error)}`;
+      throw error;
+    }
     tradeState.trades = tradeState.trades.filter((t) => t.id !== id);
     writeLocal(tradeState.trades);
   }

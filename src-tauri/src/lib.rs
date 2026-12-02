@@ -1,5 +1,5 @@
 // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
-use rusqlite::{params, Connection};
+use rusqlite::{Connection, params};
 use serde::Serialize;
 use std::sync::Mutex;
 use tauri::Manager;
@@ -151,7 +151,9 @@ fn ensure_schema(conn: &Connection) -> Result<(), String> {
     conn.execute(SCHEMA, []).map_err(|e| e.to_string())?;
 
     let existing = {
-        let mut stmt = conn.prepare("PRAGMA table_info(trades)").map_err(|e| e.to_string())?;
+        let mut stmt = conn
+            .prepare("PRAGMA table_info(trades)")
+            .map_err(|e| e.to_string())?;
         let columns = stmt
             .query_map([], |row| row.get::<_, String>(1))
             .map_err(|e| e.to_string())?;
@@ -165,15 +167,33 @@ fn ensure_schema(conn: &Connection) -> Result<(), String> {
     // Columns added after the first release. Each migration is additive and
     // safe to run against an existing database.
     let migrations: [(&str, &str); 11] = [
-        ("workspace_id", "ALTER TABLE trades ADD COLUMN workspace_id TEXT NOT NULL DEFAULT 'ws-personal'"),
+        (
+            "workspace_id",
+            "ALTER TABLE trades ADD COLUMN workspace_id TEXT NOT NULL DEFAULT 'ws-personal'",
+        ),
         ("exit_date", "ALTER TABLE trades ADD COLUMN exit_date TEXT"),
-        ("contract_size", "ALTER TABLE trades ADD COLUMN contract_size REAL"),
+        (
+            "contract_size",
+            "ALTER TABLE trades ADD COLUMN contract_size REAL",
+        ),
         ("fx_rate", "ALTER TABLE trades ADD COLUMN fx_rate REAL"),
-        ("conversion_pair", "ALTER TABLE trades ADD COLUMN conversion_pair TEXT"),
-        ("conversion_price", "ALTER TABLE trades ADD COLUMN conversion_price REAL"),
+        (
+            "conversion_pair",
+            "ALTER TABLE trades ADD COLUMN conversion_pair TEXT",
+        ),
+        (
+            "conversion_price",
+            "ALTER TABLE trades ADD COLUMN conversion_price REAL",
+        ),
         ("swap", "ALTER TABLE trades ADD COLUMN swap REAL"),
-        ("commission", "ALTER TABLE trades ADD COLUMN commission REAL"),
-        ("initial_stop_loss", "ALTER TABLE trades ADD COLUMN initial_stop_loss REAL"),
+        (
+            "commission",
+            "ALTER TABLE trades ADD COLUMN commission REAL",
+        ),
+        (
+            "initial_stop_loss",
+            "ALTER TABLE trades ADD COLUMN initial_stop_loss REAL",
+        ),
         ("ticket", "ALTER TABLE trades ADD COLUMN ticket TEXT"),
         ("session", "ALTER TABLE trades ADD COLUMN session TEXT"),
     ];
@@ -184,7 +204,8 @@ fn ensure_schema(conn: &Connection) -> Result<(), String> {
         }
     }
 
-    conn.execute(NOTIFICATIONS_SCHEMA, []).map_err(|e| e.to_string())?;
+    conn.execute(NOTIFICATIONS_SCHEMA, [])
+        .map_err(|e| e.to_string())?;
 
     Ok(())
 }
@@ -195,7 +216,12 @@ const NOTIFICATION_UPSERT: &str = "INSERT INTO notifications (id, key, enabled, 
 fn upsert_notification(conn: &Connection, notification: &NotificationInput) -> Result<(), String> {
     conn.execute(
         NOTIFICATION_UPSERT,
-        params![&notification.id, &notification.key, notification.enabled as i64, &notification.updated_at],
+        params![
+            &notification.id,
+            &notification.key,
+            notification.enabled as i64,
+            &notification.updated_at
+        ],
     )
     .map_err(|e| e.to_string())?;
     Ok(())
@@ -274,7 +300,10 @@ fn delete_trade(state: tauri::State<'_, AppState>, id: String) -> Result<(), Str
 }
 
 #[tauri::command]
-fn save_notification(state: tauri::State<'_, AppState>, notification: NotificationInput) -> Result<String, String> {
+fn save_notification(
+    state: tauri::State<'_, AppState>,
+    notification: NotificationInput,
+) -> Result<String, String> {
     let conn = state.db.lock().map_err(|e| e.to_string())?;
     ensure_schema(&conn)?;
     upsert_notification(&conn, &notification)?;
@@ -282,14 +311,19 @@ fn save_notification(state: tauri::State<'_, AppState>, notification: Notificati
 }
 
 #[tauri::command]
-fn update_notification(state: tauri::State<'_, AppState>, notification: NotificationInput) -> Result<(), String> {
+fn update_notification(
+    state: tauri::State<'_, AppState>,
+    notification: NotificationInput,
+) -> Result<(), String> {
     let conn = state.db.lock().map_err(|e| e.to_string())?;
     ensure_schema(&conn)?;
     upsert_notification(&conn, &notification)
 }
 
 #[tauri::command]
-fn list_notifications(state: tauri::State<'_, AppState>) -> Result<Vec<NotificationRecord>, String> {
+fn list_notifications(
+    state: tauri::State<'_, AppState>,
+) -> Result<Vec<NotificationRecord>, String> {
     let conn = state.db.lock().map_err(|e| e.to_string())?;
     ensure_schema(&conn)?;
     let mut stmt = conn
@@ -393,4 +427,147 @@ pub fn run() {
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn sample_trade() -> TradeInput {
+        TradeInput {
+            id: "T-test".into(),
+            workspace_id: "ws-personal".into(),
+            symbol: "EURUSD".into(),
+            side: "Long".into(),
+            setup: "Breakout".into(),
+            status: "Closed".into(),
+            date: "2026-11-03".into(),
+            exit_date: Some("2026-11-03".into()),
+            entry_time: "09:30".into(),
+            exit_time: "10:30".into(),
+            entry_price: 1.085,
+            exit_price: 1.089,
+            size: 1.0,
+            fees: 1.2,
+            contract_size: Some(100_000.0),
+            fx_rate: None,
+            conversion_pair: None,
+            conversion_price: None,
+            swap: Some(-0.5),
+            commission: Some(-1.0),
+            initial_stop_loss: Some(1.08),
+            ticket: None,
+            session: Some("London".into()),
+            stop_loss: Some(1.08),
+            take_profit: Some(1.095),
+            account: "Test".into(),
+            notes: Some("unit test".into()),
+        }
+    }
+
+    #[test]
+    fn schema_creates_tables_and_migrated_columns() {
+        let conn = Connection::open_in_memory().unwrap();
+        ensure_schema(&conn).unwrap();
+
+        let columns: Vec<String> = {
+            let mut stmt = conn.prepare("PRAGMA table_info(trades)").unwrap();
+            let rows = stmt.query_map([], |row| row.get::<_, String>(1)).unwrap();
+            rows.map(|row| row.unwrap()).collect()
+        };
+
+        for column in [
+            "workspace_id",
+            "exit_date",
+            "contract_size",
+            "fx_rate",
+            "conversion_pair",
+            "conversion_price",
+            "swap",
+            "commission",
+            "initial_stop_loss",
+            "ticket",
+            "session",
+        ] {
+            assert!(
+                columns.iter().any(|name| name == column),
+                "missing column {column}"
+            );
+        }
+
+        let notification_rows: i64 = conn
+            .query_row("SELECT COUNT(*) FROM notifications", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(notification_rows, 0);
+    }
+
+    #[test]
+    fn upsert_trade_inserts_and_updates() {
+        let conn = Connection::open_in_memory().unwrap();
+        ensure_schema(&conn).unwrap();
+
+        let mut trade = sample_trade();
+        upsert_trade(&conn, &trade).unwrap();
+
+        let stored: (String, f64, Option<f64>, Option<String>) = conn
+            .query_row(
+                "SELECT symbol, size, commission, session FROM trades WHERE id = ?1",
+                params![&trade.id],
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
+            )
+            .unwrap();
+        assert_eq!(stored.0, "EURUSD");
+        assert_eq!(stored.1, 1.0);
+        assert_eq!(stored.2, Some(-1.0));
+        assert_eq!(stored.3.as_deref(), Some("London"));
+
+        trade.size = 2.0;
+        trade.commission = Some(-2.0);
+        upsert_trade(&conn, &trade).unwrap();
+
+        let count: i64 = conn
+            .query_row("SELECT COUNT(*) FROM trades", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(count, 1);
+
+        let size: f64 = conn
+            .query_row(
+                "SELECT size FROM trades WHERE id = ?1",
+                params![&trade.id],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(size, 2.0);
+    }
+
+    #[test]
+    fn upsert_notification_inserts_and_updates() {
+        let conn = Connection::open_in_memory().unwrap();
+        ensure_schema(&conn).unwrap();
+
+        let mut notification = NotificationInput {
+            id: "email_alerts".into(),
+            key: "email_alerts".into(),
+            enabled: true,
+            updated_at: "2026-11-03T00:00:00Z".into(),
+        };
+        upsert_notification(&conn, &notification).unwrap();
+
+        notification.enabled = false;
+        upsert_notification(&conn, &notification).unwrap();
+
+        let enabled: i64 = conn
+            .query_row(
+                "SELECT enabled FROM notifications WHERE id = ?1",
+                params![&notification.id],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(enabled, 0);
+
+        let count: i64 = conn
+            .query_row("SELECT COUNT(*) FROM notifications", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(count, 1);
+    }
 }

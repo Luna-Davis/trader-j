@@ -1,12 +1,14 @@
 <script lang="ts">
-  import { tradesForDate, pnlFor } from "$lib/data/trades";
+  import { closedTrades, tradesForDate, pnlFor } from "$lib/data/trades";
   import { tradesForWorkspace } from "$lib/state/trades.svelte";
   import { workspaceState } from "$lib/state/workspaces.svelte";
   import { ui } from "$lib/state/ui.svelte";
   import { formatSignedCurrency } from "$lib/utils/format";
   import { monthParts, todayIso } from "$lib/utils/date";
 
-  let list = $derived(tradesForWorkspace(workspaceState.selectedId));
+  // Only realised (closed) trades contribute to daily P&L, matching Overview
+  // and Analytics; open trades have no result yet.
+  let list = $derived(closedTrades(tradesForWorkspace(workspaceState.selectedId)));
 
   const initialMonth = monthParts(todayIso());
   let viewYear = $state(initialMonth.year);

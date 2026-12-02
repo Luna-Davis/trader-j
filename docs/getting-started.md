@@ -20,6 +20,8 @@ bun install
 | `bun run build` | Production build via adapter-static into `build/` |
 | `bun run preview` | Serve the production build |
 | `bun run check` | `svelte-kit sync` + `svelte-check` (type + a11y lint) |
+| `bun run test` | Vitest unit tests (P&L math, instruments, dates, GitHub issues) |
+| `cargo test --manifest-path src-tauri/Cargo.toml` | Rust tests for the SQLite schema and upserts |
 | `bun run tauri dev` | Launch the desktop app (runs `beforeDevCommand: bun run dev`) |
 | `bun run tauri build` | Package the desktop app |
 

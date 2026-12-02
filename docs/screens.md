@@ -44,5 +44,6 @@ Implements the design spec in `Design/` (source image: `Design/UI-design.png`).
   (systemwide accent colour). Notifications and broker Integrations were removed
   for now (standalone app; broker linking not available yet) and will return with
   their own update/persistence work. Settings persist across restarts.
-- **Help center**: working search, category filters, expandable articles,
-  contact support, and feedback.
+- **Help center**: working search, category filters, expandable articles, and
+  prefilled GitHub issues: Contact support files a bug report, while feedback
+  files a feature request in the project repository.

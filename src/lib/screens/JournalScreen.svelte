@@ -105,11 +105,20 @@
 
   async function removeTrade(t: Trade): Promise<void> {
     if (!confirm(`Delete the ${t.symbol} trade from ${t.date}? This cannot be undone.`)) return;
-    await deleteTrade(t.id);
+    try {
+      await deleteTrade(t.id);
+    } catch {
+      // The app shell banner reports the backend error.
+    }
   }
 
   function csvCell(value: unknown): string {
-    const text = String(value ?? "");
+    let text = String(value ?? "");
+    // Guard free-text cells against spreadsheet formula injection. Plain
+    // numbers (including negative P&L) are left untouched.
+    if (/^[=+\-@\t\r]/.test(text) && !/^-?\d+(\.\d+)?$/.test(text)) {
+      text = `'${text}`;
+    }
     return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
   }
 

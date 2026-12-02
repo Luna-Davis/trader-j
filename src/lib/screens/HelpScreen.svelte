@@ -1,10 +1,6 @@
 <script lang="ts">
-  import { openUrl } from "@tauri-apps/plugin-opener";
+  import { openIssue } from "$lib/utils/github";
 
-  function openMailto(subject: string, body: string): void {
-    const url = `mailto:support@traderjournal.app?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-    openUrl(url).catch(() => { window.location.href = url; });
-  }
   interface Article {
     id: string;
     title: string;
@@ -76,10 +72,12 @@
 
   let contactOpen = $state(false);
   let contactSent = $state(false);
+  let contactTitle = $state("");
+  let contactMessage = $state("");
   let feedbackOpen = $state(false);
   let feedbackSent = $state(false);
+  let feedbackTitle = $state("");
   let feedbackText = $state("");
-  let contactMessage = $state("");
 
   let shownArticles = $derived.by(() => {
     const q = query.trim().toLowerCase();
@@ -92,6 +90,26 @@
 
   function toggleCategory(title: string): void {
     activeCategory = activeCategory === title ? null : title;
+  }
+
+  /** Contact support opens a prefilled bug report on GitHub. */
+  function submitBug(): void {
+    void openIssue({
+      kind: "bug",
+      title: contactTitle.trim() || "Something went wrong",
+      body: contactMessage.trim(),
+    });
+    contactSent = true;
+  }
+
+  /** Feedback opens a prefilled feature request on GitHub. */
+  function submitFeature(): void {
+    void openIssue({
+      kind: "feature",
+      title: feedbackTitle.trim() || "New feature idea",
+      body: feedbackText.trim(),
+    });
+    feedbackSent = true;
   }
 </script>
 
@@ -162,13 +180,31 @@
     <div class="flex flex-col gap-4">
       <div class="rounded-xl border border-[#E5E7EB] bg-white p-5">
         <h3 class="text-[13px] font-semibold text-[#111827]">Need a hand?</h3>
-        <p class="mt-1 text-[11px] text-gray-500">We reply within a day.</p>
+        <p class="mt-1 text-[11px] text-gray-500">Report a bug on GitHub and we'll take it from there.</p>
         {#if contactOpen}
           {#if contactSent}
-            <p class="mt-3 text-[12px] font-medium text-[var(--tj-accent)]">Opening your email client…</p>
+            <p class="mt-3 text-[12px] font-medium text-[var(--tj-accent)]">Opening GitHub in your browser…</p>
           {:else}
-            <textarea class="mt-3 w-full rounded-md border border-[#E5E7EB] p-2 text-[12px] outline-none focus:border-[var(--tj-accent)]" rows="3" placeholder="How can we help?" bind:value={contactMessage}></textarea>
-            <button type="button" class="mt-2 rounded-md bg-[var(--tj-accent)] px-3 py-1.5 text-[12px] font-semibold text-white hover:bg-[#15803D]" onclick={() => { openMailto("Support", contactMessage); contactSent = true; }}>Send message</button>
+            <input
+              type="text"
+              class="mt-3 h-9 w-full rounded-md border border-[#E5E7EB] px-2.5 text-[12px] outline-none focus:border-[var(--tj-accent)] focus:ring-2 focus:ring-[var(--tj-accent)]/20"
+              placeholder="Short summary"
+              bind:value={contactTitle}
+            />
+            <textarea
+              class="mt-2 w-full rounded-md border border-[#E5E7EB] p-2 text-[12px] outline-none focus:border-[var(--tj-accent)] focus:ring-2 focus:ring-[var(--tj-accent)]/20"
+              rows="3"
+              placeholder="What went wrong? Steps to reproduce help."
+              bind:value={contactMessage}
+            ></textarea>
+            <button
+              type="button"
+              class="mt-2 rounded-md bg-[var(--tj-accent)] px-3 py-1.5 text-[12px] font-semibold text-white hover:bg-[#15803D] disabled:cursor-not-allowed disabled:opacity-50"
+              disabled={!contactMessage.trim()}
+              onclick={submitBug}
+            >
+              Report a bug
+            </button>
           {/if}
         {:else}
           <button type="button" class="mt-3 rounded-md bg-[var(--tj-accent)] px-3 py-1.5 text-[12px] font-semibold text-white hover:bg-[#15803D]" onclick={() => (contactOpen = true)}>Contact support</button>
@@ -176,13 +212,31 @@
       </div>
       <div class="rounded-xl border border-[#E5E7EB] bg-white p-5">
         <h3 class="text-[13px] font-semibold text-[#111827]">Share your feedback</h3>
-        <p class="mt-1 text-[11px] text-gray-500">Tell us what to build next.</p>
+        <p class="mt-1 text-[11px] text-gray-500">Send a feature request to the GitHub repo.</p>
         {#if feedbackOpen}
           {#if feedbackSent}
-            <p class="mt-3 text-[12px] font-medium text-[var(--tj-accent)]">Opening your email client…</p>
+            <p class="mt-3 text-[12px] font-medium text-[var(--tj-accent)]">Opening GitHub in your browser…</p>
           {:else}
-            <textarea class="mt-3 w-full rounded-md border border-[#E5E7EB] p-2 text-[12px] outline-none focus:border-[var(--tj-accent)]" rows="3" placeholder="What should we build next?" bind:value={feedbackText}></textarea>
-            <button type="button" class="mt-2 rounded-md border border-[#E5E7EB] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#374151] hover:bg-gray-50" onclick={() => { openMailto("Feedback", feedbackText); feedbackSent = true; }}>Send feedback</button>
+            <input
+              type="text"
+              class="mt-3 h-9 w-full rounded-md border border-[#E5E7EB] px-2.5 text-[12px] outline-none focus:border-[var(--tj-accent)] focus:ring-2 focus:ring-[var(--tj-accent)]/20"
+              placeholder="Feature name or short summary"
+              bind:value={feedbackTitle}
+            />
+            <textarea
+              class="mt-2 w-full rounded-md border border-[#E5E7EB] p-2 text-[12px] outline-none focus:border-[var(--tj-accent)] focus:ring-2 focus:ring-[var(--tj-accent)]/20"
+              rows="3"
+              placeholder="What should we build, and why?"
+              bind:value={feedbackText}
+            ></textarea>
+            <button
+              type="button"
+              class="mt-2 rounded-md border border-[#E5E7EB] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#374151] hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
+              disabled={!feedbackText.trim()}
+              onclick={submitFeature}
+            >
+              Request a feature
+            </button>
           {/if}
         {:else}
           <button type="button" class="mt-3 rounded-md border border-[#E5E7EB] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#374151] hover:bg-gray-50" onclick={() => (feedbackOpen = true)}>Send feedback</button>

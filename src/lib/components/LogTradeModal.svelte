@@ -35,9 +35,11 @@
   let fees = $state(1.2);
   let stopLoss = $state(1.081);
   let takeProfit = $state(1.095);
-  // Standard/Mini/Micro/Nano already imply the units-per-lot, so the form no
-  // longer asks for a raw contract size.
+  // Standard/Mini/Micro/Nano already imply the units-per-lot, so the form
+  // normally derives it. A stored size that matches none of the categories
+  // (e.g. imported from a broker) is preserved until a lot type is picked.
   let lotType = $state<LotType>("Standard");
+  let customContractSize = $state<number | null>(null);
   let fxRateOverride = $state(0);
   let setup = $state("Breakout");
   let account = $state("");
@@ -58,8 +60,18 @@
   }
 
   const inferredFxRate = $derived(conversionRate(exitPrice));
-  const contractSize = $derived(contractSizeForLotType(symbol, lotType));
+  const standardContractSize = $derived(contractSizeForLotType(symbol, lotType));
+  const contractSize = $derived(
+    customContractSize && customContractSize > 0 ? customContractSize : standardContractSize,
+  );
   const fxRate = $derived(fxRateOverride > 0 ? fxRateOverride : inferredFxRate);
+
+  /** True when a stored units-per-lot matches one of the four lot categories. */
+  function isStandardContractSize(forSymbol: string, size: number): boolean {
+    return LOT_TYPES.some(
+      (entry) => Math.abs(size - contractSizeForLotType(forSymbol, entry.value)) < 1e-9,
+    );
+  }
   const dir = $derived(side === "Long" ? 1 : -1);
 
   let targetWorkspaceId = $derived(editing?.workspaceId ?? workspaceState.selectedId);
@@ -80,8 +92,14 @@
     fees = trade.fees;
     stopLoss = trade.stopLoss ?? 0;
     takeProfit = trade.takeProfit ?? 0;
-    // Recover the lot category from the stored units-per-lot.
+    // Recover the lot category from the stored units-per-lot. Keep an
+    // imported/custom size intact rather than rounding it to the nearest lot.
     lotType = lotTypeFor(trade.symbol, trade.contractSize);
+    const storedSize = trade.contractSize;
+    customContractSize =
+      typeof storedSize === "number" && storedSize > 0 && !isStandardContractSize(trade.symbol, storedSize)
+        ? storedSize
+        : null;
     const derivedRate = quoteToAccountRate({
       symbol: trade.symbol,
       accountCurrency: settingsState.baseCurrency,
@@ -170,7 +188,11 @@
       notes: notes || undefined,
     };
     const action = editing ? updateTrade(trade) : saveTrade(trade);
-    void action.then(() => onClose());
+    void action
+      .then(() => onClose())
+      .catch(() => {
+        // The app shell banner reports the backend error; keep the form open.
+      });
   }
 </script>
 
@@ -249,11 +271,12 @@
 
         <label class="block">
           <span class="mb-1 block text-[11px] font-medium text-gray-600">
-            Lot type <span class="font-normal text-gray-400">({contractSize.toLocaleString()} units)</span>
+            Lot type <span class="font-normal text-gray-400">({contractSize.toLocaleString()} units{customContractSize ? ", custom" : ""})</span>
           </span>
           <select
             class="h-9 w-full rounded-md border border-[#E5E7EB] bg-white px-2 text-[12px] outline-none focus:border-[var(--tj-accent)] focus:ring-2 focus:ring-[var(--tj-accent)]/20"
             bind:value={lotType}
+            onchange={() => (customContractSize = null)}
           >
             {#each LOT_TYPES as lot}
               <option value={lot.value}>{lot.label}</option>
