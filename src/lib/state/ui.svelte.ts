@@ -14,6 +14,8 @@ export const ui = $state<{
   search: string;
   /** Off-canvas navigation drawer, used below the `lg` breakpoint. */
   sidebarOpen: boolean;
+  /** Whether the first-run tutorial has been dismissed. */
+  onboardingDone: boolean;
 }>({
   screen: "overview",
   logTradeOpen: false,
@@ -21,4 +23,5 @@ export const ui = $state<{
   range: null,
   search: "",
   sidebarOpen: false,
+  onboardingDone: false,
 });

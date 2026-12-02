@@ -16,6 +16,13 @@
   import { checkForUpdates, installUpdate } from "$lib/state/updates.svelte";
   import { profileSet, initProfile } from "$lib/state/profile.svelte";
   import ProfileSetupModal from "$lib/components/ProfileSetupModal.svelte";
+  import OnboardingModal from "$lib/components/OnboardingModal.svelte";
+
+  // Persist the onboarding dismissal.
+  $effect(() => {
+    ui.onboardingDone;
+    localStorage.setItem("tj-onboarding", JSON.stringify({ done: ui.onboardingDone }));
+  });
 
   onMount(() => {
     initProfile();
@@ -65,6 +72,10 @@
 
 {#if !profileSet.value}
   <ProfileSetupModal onDone={() => {}} />
+{/if}
+
+{#if profileSet.value && !ui.onboardingDone}
+  <OnboardingModal />
 {/if}
 
 {#if ui.logTradeOpen}
