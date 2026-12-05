@@ -34,3 +34,48 @@ bun install
   `src/app.css` (`@import "tailwindcss";`).
 - TypeScript strict mode throughout; config files converted from JS to TS
   (`vite.config.ts`, `svelte.config.ts`) plus `@types/node`.
+
+## Releases
+
+Pushing a `v*` tag runs `.github/workflows/release.yml`, which builds every
+platform in parallel and attaches the assets to a **draft** GitHub release.
+Review the draft, then publish it.
+
+`.github/workflows/build-*.yml` can also be dispatched manually from the
+Actions tab to build a single platform.
+
+### Required secrets
+
+Desktop builds have `createUpdaterArtifacts: true`, so the updater key is
+mandatory:
+
+| Secret | Purpose |
+| --- | --- |
+| `TAURI_SIGNING_PRIVATE_KEY` | Updater signing key (required) |
+| `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` | Only if the key is encrypted |
+
+### Android release signing
+
+Without a keystore the Android workflow falls back to a debug-signed APK. To
+produce a signed release APK, create a keystore and add its values as secrets:
+
+```bash
+keytool -genkey -v \
+  -keystore release.keystore \
+  -alias traderj \
+  -keyalg RSA -keysize 2048 -validity 10000
+base64 -w0 release.keystore   # paste into ANDROID_KEYSTORE_BASE64
+```
+
+| Secret | Purpose |
+| --- | --- |
+| `ANDROID_KEYSTORE_BASE64` | Base64 of the `.keystore` file (enables release signing) |
+| `ANDROID_KEYSTORE_PASSWORD` | Keystore password |
+| `ANDROID_KEY_ALIAS` | Key alias (`traderj` above) |
+| `ANDROID_KEY_PASSWORD` | Key password |
+
+Keep `release.keystore` out of git. Losing it means you can no longer publish
+updates to an already-installed app under the same package name.
+
+iOS builds are unsigned unless Apple credentials are configured; see
+`.github/workflows/build-ios.yml` for the accepted secret names.

@@ -52,11 +52,41 @@ jobs:
         # sdkmanager when they are not already on the runner.
         run: bunx tauri android init --ci
 
+      - name: Configure release signing
+        id: signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "No ANDROID_KEYSTORE_BASE64 secret; falling back to a debug APK."
+            exit 0
+          fi
+
+          echo "signed=true" >> "$GITHUB_OUTPUT"
+
+          # Materialise the keystore and point Gradle's release signing at it.
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+          {
+            printf 'storeFile=%s\n' "$RUNNER_TEMP/release.keystore"
+            printf 'storePassword=%s\n' "$ANDROID_KEYSTORE_PASSWORD"
+            printf 'keyAlias=%s\n' "$ANDROID_KEY_ALIAS"
+            printf 'keyPassword=%s\n' "$ANDROID_KEY_PASSWORD"
+          } > src-tauri/gen/android/keystore.properties
+
+          # The generated project has no release signingConfig, so add one.
+          python3 .github/scripts/patch-android-signing.py
+
       - name: Build APK
-        # The generated Gradle project does not sign release builds, so build a
-        # debug APK (signed with the generated debug key) that can be installed.
-        # Add a keystore + release signingConfig to produce a release APK.
-        run: bunx tauri android build --ci --debug --apk
+        run: |
+          if [ "${{ steps.signing.outputs.signed }}" = "true" ]; then
+            bunx tauri android build --ci --apk
+          else
+            bunx tauri android build --ci --debug --apk
+          fi
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
