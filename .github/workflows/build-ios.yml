@@ -1,0 +1,108 @@
+name: Build iOS
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: iOS
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.0
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios
+
+      - name: Cache Rust build
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+
+      - name: Install frontend dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Detect signing mode
+        id: signing
+        env:
+          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
+          APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+          IOS_CERTIFICATE: ${{ secrets.IOS_CERTIFICATE }}
+        run: |
+          if [ -n "$APPLE_API_KEY" ] && [ -n "$APPLE_API_KEY_P8" ]; then
+            echo "mode=automatic" >> "$GITHUB_OUTPUT"
+          elif [ -n "$IOS_CERTIFICATE" ]; then
+            echo "mode=manual" >> "$GITHUB_OUTPUT"
+          else
+            echo "mode=unsigned" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Configure automatic signing
+        if: steps.signing.outputs.mode == 'automatic'
+        env:
+          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
+          APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+          APPLE_DEVELOPMENT_TEAM: ${{ secrets.APPLE_DEVELOPMENT_TEAM }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/private_keys"
+          printf '%s' "$APPLE_API_KEY_P8" > "$RUNNER_TEMP/private_keys/AuthKey_${APPLE_API_KEY}.p8"
+          {
+            echo "APPLE_API_KEY_PATH=$RUNNER_TEMP/private_keys/AuthKey_${APPLE_API_KEY}.p8"
+            echo "APPLE_API_KEY=$APPLE_API_KEY"
+            echo "APPLE_API_ISSUER=$APPLE_API_ISSUER"
+          } >> "$GITHUB_ENV"
+          if [ -n "$APPLE_DEVELOPMENT_TEAM" ]; then
+            echo "APPLE_DEVELOPMENT_TEAM=$APPLE_DEVELOPMENT_TEAM" >> "$GITHUB_ENV"
+          fi
+
+      - name: Configure manual signing
+        if: steps.signing.outputs.mode == 'manual'
+        env:
+          IOS_CERTIFICATE: ${{ secrets.IOS_CERTIFICATE }}
+          IOS_CERTIFICATE_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
+          IOS_MOBILE_PROVISION: ${{ secrets.IOS_MOBILE_PROVISION }}
+        run: |
+          {
+            echo "IOS_CERTIFICATE=$IOS_CERTIFICATE"
+            echo "IOS_CERTIFICATE_PASSWORD=$IOS_CERTIFICATE_PASSWORD"
+            echo "IOS_MOBILE_PROVISION=$IOS_MOBILE_PROVISION"
+          } >> "$GITHUB_ENV"
+
+      - name: Initialize iOS project
+        run: bunx tauri ios init --ci
+
+      - name: Build signed IPA
+        if: steps.signing.outputs.mode != 'unsigned'
+        run: bunx tauri ios build --ci --export-method app-store-connect
+
+      - name: Build unsigned IPA
+        if: steps.signing.outputs.mode == 'unsigned'
+        run: bunx tauri ios build --ci --no-sign
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: trader-j-ios
+          path: src-tauri/gen/apple/build/**/*.ipa
+          if-no-files-found: error
+
+      - name: Attach signed IPA to the draft release
+        if: steps.signing.outputs.mode != 'unsigned' && startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          tag="${{ github.ref_name }}"
+          find src-tauri/gen/apple/build -name '*.ipa' -print0 \
+            | xargs -0 -r -n1 gh release upload "$tag" --clobber

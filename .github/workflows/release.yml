@@ -65,6 +65,12 @@ jobs:
     uses: ./.github/workflows/build-android.yml
     secrets: inherit
 
+  ios:
+    name: iOS
+    needs: create-release
+    uses: ./.github/workflows/build-ios.yml
+    secrets: inherit
+
   publish-android:
     name: Attach Android APK
     needs: [create-release, android]
