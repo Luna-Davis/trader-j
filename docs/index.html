@@ -9,7 +9,7 @@
       content="Download Trader Journal for macOS, Windows, Linux, iOS and Android. A fast, private trade journal for forex, metals and crypto traders."
     />
     <meta name="theme-color" content="#0B1411" />
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230B1411'/%3E%3Cpath d='M14 42 26 24l9 11 6-8 9 15' fill='none' stroke='%2322C55E' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230B1411'/%3E%3Cpath d='M14 42 26 24l9 11 15-21' fill='none' stroke='%2322C55E' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
 
     <style>
       :root {
@@ -259,6 +259,14 @@
         min-height: 40px;
         padding: 0.5rem 0.85rem;
         font-size: 0.85rem;
+      }
+
+      .btn-disabled,
+      .btn:disabled {
+        cursor: not-allowed;
+        opacity: 0.45;
+        pointer-events: none;
+        filter: grayscale(0.35);
       }
 
       /* ---------- downloads ---------- */
@@ -538,7 +546,6 @@
     </header>
 
     <main id="top">
-      <!-- ---------------- hero ---------------- -->
       <section class="hero">
         <div class="container">
           <span class="eyebrow"><span class="dot" aria-hidden="true"></span> Free &amp; open source</span>
@@ -563,7 +570,6 @@
         </div>
       </section>
 
-      <!-- ---------------- downloads ---------------- -->
       <section class="downloads" id="download">
         <div class="container">
           <div class="section-head">
@@ -571,15 +577,11 @@
             <p>Pick your platform. Every button opens the matching file on GitHub Releases.</p>
           </div>
 
-          <!-- Desktop -->
           <div class="download-grid">
-            <!-- macOS -->
             <article class="card" data-platform="mac">
               <div class="card-top">
                 <span class="card-icon" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" fill="currentColor">
-                    <path d="M16.37 1.43c0 1.14-.42 2.2-1.26 3.04-.84.84-1.9 1.26-3.04 1.26-.06-1.14.42-2.2 1.26-3.04.84-.84 1.9-1.26 3.04-1.26Zm4.57 15.67c-.42.96-.66 1.38-1.2 2.22-.78 1.14-1.86 2.58-3.24 2.58-1.2 0-1.5-.78-3.12-.78-1.62 0-1.98.78-3.12.78-1.38 0-2.4-1.32-3.18-2.46-2.16-3.18-2.4-6.9-1.08-8.88.96-1.44 2.46-2.28 3.84-2.28 1.44 0 2.34.78 3.54.78 1.14 0 1.86-.78 3.54-.78 1.26 0 2.58.66 3.54 1.86-3.12 1.68-2.64 6.12.48 7.02Z" />
-                  </svg>
+                  <svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.37 1.43c0 1.14-.42 2.2-1.26 3.04-.84.84-1.9 1.26-3.04 1.26-.06-1.14.42-2.2 1.26-3.04.84-.84 1.9-1.26 3.04-1.26Zm4.57 15.67c-.42.96-.66 1.38-1.2 2.22-.78 1.14-1.86 2.58-3.18 2.58-1.14 0-1.44-.72-3.0-.72s-1.92.72-3.06.72c-1.32 0-2.46-1.5-3.24-2.64-1.74-2.58-2.88-6.54-1.14-9.12 1.14-1.68 2.82-2.16 4.32-2.16 1.2 0 2.34.78 3.06.78.66 0 2.1-.96 3.54-.84.78.06 3 .3 4.14 2.58-.12.06-2.88 1.68-2.88 5.28.06.06 2.64 1.44 2.64 1.34Z" /></svg>
                 </span>
                 <div>
                   <h3>macOS</h3>
@@ -593,13 +595,10 @@
               <p class="card-note">Download the <code>.dmg</code>, open it, then drag the app into Applications.</p>
             </article>
 
-            <!-- Windows -->
             <article class="card" data-platform="windows">
               <div class="card-top">
                 <span class="card-icon" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" fill="currentColor">
-                    <path d="M3 5.5 10.5 4.4v7.1H3V5.5Zm8.4-1.2L21 3v8.5h-9.6V4.3ZM3 12.5h7.5v7.1L3 18.5v-6Zm8.4 0H21V21l-9.6-1.3v-7.2Z" />
-                  </svg>
+                  <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 5.5 10.5 4.4v7.1H3V5.5Zm8.4-1.2L21 3v8.5h-9.6V4.3ZM3 12.5h7.5v7.1L3 18.5v-6Zm8.4 0H21V21l-9.6-1.3v-7.2Z" /></svg>
                 </span>
                 <div>
                   <h3>Windows</h3>
@@ -612,15 +611,10 @@
               <p class="card-note">Run the <code>.exe</code> or <code>.msi</code> installer. Windows may show a SmartScreen prompt for unsigned builds.</p>
             </article>
 
-            <!-- Linux -->
             <article class="card" data-platform="linux">
               <div class="card-top">
                 <span class="card-icon" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-                    <rect x="3" y="4" width="18" height="16" rx="2.5" />
-                    <path d="m7 9 3 3-3 3" />
-                    <path d="M12.5 15H17" />
-                  </svg>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5" /><path d="m7 9 3 3-3 3" /><path d="M12.5 15H17" /></svg>
                 </span>
                 <div>
                   <h3>Linux</h3>
@@ -635,16 +629,11 @@
             </article>
           </div>
 
-          <!-- Mobile -->
           <div class="download-grid mobile-grid">
-            <!-- iOS -->
             <article class="card" data-platform="ios">
               <div class="card-top">
                 <span class="card-icon" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-                    <rect x="7" y="2.5" width="10" height="19" rx="2.5" />
-                    <path d="M10.5 18.5h3" />
-                  </svg>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.5" width="10" height="19" rx="2.5" /><path d="M10.5 18.5h3" /></svg>
                 </span>
                 <div>
                   <h3>iOS</h3>
@@ -652,21 +641,15 @@
                 </div>
               </div>
               <div class="card-actions">
-                <a class="btn btn-primary btn-sm" data-download="ios" href="https://github.com/Luna-Davis/trader-j/releases/latest" target="_blank" rel="noopener">Get for iOS</a>
+                <button class="btn btn-primary btn-sm btn-disabled" type="button" disabled aria-disabled="true" title="iOS download is not yet available">Get for iOS — Coming soon</button>
               </div>
-              <p class="card-note">iOS builds ship through the App Store or TestFlight. Point this button at your store listing when it is live.</p>
+              <p class="card-note">iOS builds are not yet available.</p>
             </article>
 
-            <!-- Android -->
             <article class="card" data-platform="android">
               <div class="card-top">
                 <span class="card-icon" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M7 10a5 5 0 0 1 10 0v6a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-6Z" />
-                    <path d="M8 10 6.5 6.5M16 10l1.5-3.5" />
-                    <circle cx="10" cy="8.5" r=".6" fill="currentColor" stroke="none" />
-                    <circle cx="14" cy="8.5" r=".6" fill="currentColor" stroke="none" />
-                  </svg>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10a5 5 0 0 1 10 0v6a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-6Z" /><path d="M8 10 6.5 6.5M16 10l1.5-3.5" /><circle cx="10" cy="8.5" r=".6" fill="currentColor" stroke="none" /><circle cx="14" cy="8.5" r=".6" fill="currentColor" stroke="none" /></svg>
                 </span>
                 <div>
                   <h3>Android</h3>
@@ -682,18 +665,13 @@
 
           <div class="all-releases">
             <a class="btn btn-ghost" href="https://github.com/Luna-Davis/trader-j/releases" target="_blank" rel="noopener">
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M12 3v12" />
-                <path d="m7 10 5 5 5-5" />
-                <path d="M4 21h16" />
-              </svg>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12" /><path d="m7 10 5 5 5-5" /><path d="M4 21h16" /></svg>
               All releases &amp; checksums
             </a>
           </div>
         </div>
       </section>
 
-      <!-- ---------------- features ---------------- -->
       <section class="features" id="features">
         <div class="container">
           <div class="section-head">
@@ -703,35 +681,19 @@
 
           <div class="feature-grid">
             <article class="feature">
-              <span class="f-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M4 19V5" />
-                  <path d="M4 19h16" />
-                  <path d="m7 15 4-5 3 3 5-7" />
-                </svg>
-              </span>
+              <span class="f-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5" /><path d="M4 19h16" /><path d="m7 15 4-5 3 3 5-7" /></svg></span>
               <h3>Real P&amp;L, real stats</h3>
               <p>Win rate, expectancy, profit factor, R-multiples and drawdown, computed from your closed trades.</p>
             </article>
 
             <article class="feature">
-              <span class="f-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                  <rect x="3" y="5" width="18" height="16" rx="2" />
-                  <path d="M8 3v4M16 3v4M3 10h18" />
-                </svg>
-              </span>
+              <span class="f-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M8 3v4M16 3v4M3 10h18" /></svg></span>
               <h3>Calendar review</h3>
               <p>See daily performance at a glance, spot streaks and drill into the sessions that pay.</p>
             </article>
 
             <article class="feature">
-              <span class="f-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6l-8-3Z" />
-                  <path d="m9 12 2 2 4-4" />
-                </svg>
-              </span>
+              <span class="f-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6l-8-3Z" /><path d="m9 12 2 2 4-4" /></svg></span>
               <h3>Private by default</h3>
               <p>Your journal is stored locally in SQLite. No account required, no trade data sent to a server.</p>
             </article>
@@ -752,31 +714,6 @@
     </footer>
 
     <script>
-      /* =====================================================================
-         DOWNLOAD LINKS — EDIT THIS BLOCK ONLY
-         =====================================================================
-         Each button in the page has a `data-download` key. Fill in a value
-         below to point that button at a file on GitHub Releases.
-
-         • "" (empty)  → button keeps its fallback href, which opens the
-                         latest release page: .../releases/latest
-         • Direct file → paste the asset URL from the release page, e.g.
-             "https://github.com/Luna-Davis/trader-j/releases/download/v0.1.0/Trader.Journal_0.1.0_aarch64.dmg"
-
-         To always serve the newest release without editing this file again,
-         use the `/releases/latest/download/<asset-name>` form. The asset
-         filename must stay the same across releases for that to work:
-             "https://github.com/Luna-Davis/trader-j/releases/latest/download/<asset-name>"
-
-         Typical Tauri asset names (replace <version>):
-           macOS Apple Silicon  Trader.Journal_<version>_aarch64.dmg
-           macOS Intel          Trader.Journal_<version>_x64.dmg
-           Windows              Trader.Journal_<version>_x64-setup.exe
-           Linux AppImage       trader-j_<version>_amd64.AppImage
-           Linux .deb           trader-j_<version>_amd64.deb
-           Android APK          trader-j_<version>_universal.apk
-           iOS                  (App Store / TestFlight link, not a file)
-         ===================================================================== */
       const DOWNLOADS = {
         macArm: "https://github.com/Luna-Davis/trader-j/releases/download/untagged-d011cf090b703347876d/trader-j_0.1.0_aarch64.dmg",
         macIntel: "https://github.com/Luna-Davis/trader-j/releases/download/untagged-d011cf090b703347876d/trader-j_0.1.0_x64.dmg",
@@ -787,19 +724,22 @@
         android: "https://github.com/Luna-Davis/trader-j/releases/download/untagged-d011cf090b703347876d/trader-j-app-universal-debug.apk",
       };
 
-      /* Apply the configured links. */
       document.querySelectorAll("[data-download]").forEach((el) => {
         const url = DOWNLOADS[el.getAttribute("data-download")];
         if (url) el.setAttribute("href", url);
       });
 
-      /* Highlight the visitor's platform. */
+      document.querySelectorAll('[data-platform="ios"] [data-download="ios"]').forEach((el) => {
+        el.removeAttribute("href");
+        el.setAttribute("aria-disabled", "true");
+        el.classList.add("btn-disabled");
+      });
+
       (function recommendPlatform() {
         const ua = navigator.userAgent;
         let platform = null;
 
         if (/Android/i.test(ua)) platform = "android";
-        else if (/iPhone|iPad|iPod/i.test(ua)) platform = "ios";
         else if (/Win/i.test(ua)) platform = "windows";
         else if (/Mac/i.test(ua)) platform = "mac";
         else if (/Linux/i.test(ua)) platform = "linux";
