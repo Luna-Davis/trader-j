@@ -27,7 +27,12 @@ jobs:
           java-version: "17"
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
+        with:
+          # v3 requested the removed legacy "tools" package by default. v4
+          # defaults to platform-tools only; Tauri installs the platform and
+          # NDK it needs during `android init`.
+          packages: platform-tools
 
       - name: Set up Rust
         uses: dtolnay/rust-toolchain@stable
