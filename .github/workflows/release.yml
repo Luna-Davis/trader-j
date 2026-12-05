@@ -12,29 +12,62 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Create the draft release ONCE, so the parallel platform builds all upload
+  # into the same release instead of racing to create duplicates.
+  create-release:
+    name: Create draft release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      release_id: ${{ steps.rel.outputs.id }}
+    steps:
+      - name: Find or create the draft release
+        id: rel
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          tag="${{ github.ref_name }}"
+          repo="${{ github.repository }}"
+          id=$(gh api "repos/$repo/releases" --paginate --jq ".[] | select(.tag_name==\"$tag\") | .id" | head -n1)
+          if [ -z "$id" ]; then
+            id=$(gh api "repos/$repo/releases" -f tag_name="$tag" -f name="Trader Journal $tag" -F draft=true -F generate_release_notes=true --jq .id)
+          fi
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+
   linux:
     name: Linux
+    needs: create-release
     uses: ./.github/workflows/build-linux.yml
+    with:
+      release_id: ${{ needs.create-release.outputs.release_id }}
     secrets: inherit
 
   windows:
     name: Windows
+    needs: create-release
     uses: ./.github/workflows/build-windows.yml
+    with:
+      release_id: ${{ needs.create-release.outputs.release_id }}
     secrets: inherit
 
   macos:
     name: macOS
+    needs: create-release
     uses: ./.github/workflows/build-macos.yml
+    with:
+      release_id: ${{ needs.create-release.outputs.release_id }}
     secrets: inherit
 
   android:
     name: Android
+    needs: create-release
     uses: ./.github/workflows/build-android.yml
     secrets: inherit
 
   publish-android:
     name: Attach Android APK
-    needs: [linux, windows, macos, android]
+    needs: [create-release, android]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -48,9 +81,13 @@ jobs:
       - name: Attach APK to the draft release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_ID: ${{ needs.create-release.outputs.release_id }}
         run: |
-          tag="${{ github.ref_name }}"
-          if ! gh release view "$tag" >/dev/null 2>&1; then
-            gh release create "$tag" --draft --title "Trader Journal $tag" --generate-notes
-          fi
-          find dist -name '*.apk' -print0 | xargs -0 -r -n1 gh release upload "$tag" --clobber
+          find dist -name '*.apk' | while read -r f; do
+            name="trader-j-$(basename "$f")"
+            curl -sS --fail -X POST \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              -H "Content-Type: application/vnd.android.package-archive" \
+              --data-binary @"$f" \
+              "https://uploads.github.com/repos/${{ github.repository }}/releases/$RELEASE_ID/assets?name=$name"
+          done

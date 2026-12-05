@@ -2,6 +2,12 @@ name: Build macOS
 
 on:
   workflow_call:
+    inputs:
+      release_id:
+        description: "Existing draft release to upload into (empty = just build)"
+        type: string
+        required: false
+        default: ""
   workflow_dispatch:
 
 permissions:
@@ -46,6 +52,7 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
+          releaseId: ${{ inputs.release_id }}
           tagName: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || '' }}
           releaseName: ${{ startsWith(github.ref, 'refs/tags/') && format('Trader Journal {0}', github.ref_name) || '' }}
           releaseDraft: true
