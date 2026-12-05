@@ -1,0 +1,61 @@
+name: Build Android
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.0
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
+
+      - name: Cache Rust build
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+
+      - name: Install frontend dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Initialize Android project
+        # Generates src-tauri/gen/android and installs SDK 37 + NDK 29 via
+        # sdkmanager when they are not already on the runner.
+        run: bunx tauri android init --ci
+
+      - name: Build APK
+        # The generated Gradle project does not sign release builds, so build a
+        # debug APK (signed with the generated debug key) that can be installed.
+        # Add a keystore + release signingConfig to produce a release APK.
+        run: bunx tauri android build --ci --debug --apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: trader-j-android
+          path: src-tauri/gen/android/app/build/outputs/apk/**/*.apk
+          if-no-files-found: error
