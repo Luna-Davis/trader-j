@@ -61,6 +61,10 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then
+            if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+              echo "::error::ANDROID_KEYSTORE_BASE64 is not set. A tag release must not publish a debug APK; add the Android signing secrets."
+              exit 1
+            fi
             echo "signed=false" >> "$GITHUB_OUTPUT"
             echo "No ANDROID_KEYSTORE_BASE64 secret; falling back to a debug APK."
             exit 0
